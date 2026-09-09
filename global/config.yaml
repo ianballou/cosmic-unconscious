@@ -7,11 +7,23 @@ GCP_INITIAL_RETRY_INTERVAL_MS: '5000'
 GCP_BACKOFF_MULTIPLIER: '2'
 GCP_MAX_RETRY_INTERVAL_MS: '320000'
 CLAUDE_THINKING_TYPE: adaptive
-CLAUDE_THINKING_EFFORT: high
-GOOSE_PROVIDER: gcp_vertex_ai
-GOOSE_MODEL: claude-opus-4-6
+GOOSE_THINKING_EFFORT: medium
+GOOSE_PLANNER_PROVIDER: openai
+GOOSE_PLANNER_MODEL: gpt-5.6-sol
+active_provider: openai
 GOOSE_TELEMETRY_ENABLED: false
 GOOSE_CLI_THEME: light
+
+providers:
+  gcp_vertex_ai:
+    enabled: true
+    model: claude-opus-4-6
+    configured: true
+  openai:
+    enabled: true
+    model: gpt-5.6-luna
+    configured: true
+active_provider: openai
 
 # Behavior
 GOOSE_MODE: auto
@@ -72,5 +84,11 @@ extensions:
     enabled: true
     type: streamable_http
     name: atlassian-mcp
+    description: ''
     uri: https://mcp.atlassian.com/v1/mcp/authv2
+    envs: {}
+    env_keys: []
+    headers: {}
+    timeout: null
+    socket: null
     bundled: false
