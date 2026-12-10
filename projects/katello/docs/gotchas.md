@@ -2,6 +2,24 @@
 
 Surprising behaviors and hard-won knowledge. Updated via `/capture`.
 
+## Foremanctl quadlet development-box API credentials
+
+The running `~/foremanctl` quadlet development box uses the default local Foreman API credentials:
+
+```text
+username: admin
+password: changeme
+```
+
+From inside the VM, use the self-signed HTTPS endpoint with `curl -sk`:
+
+```bash
+curl -sk -u admin:changeme https://localhost/api/v2/status
+curl -sk -u admin:changeme https://localhost/katello/api/v2/ping
+```
+
+These are development-box credentials only; do not use them for production systems or record them in public documentation.
+
 ## `to_hash` on HashWithIndifferentAccess strips indifferent access
 
 `HashWithIndifferentAccess#to_hash` returns a plain `Hash` with **string keys only**.
@@ -157,3 +175,25 @@ In `Pulp3::AlternateContentSource#remote_options`, simplified ACS immediately
 returns `simplified_acs_remote_options` when a repository is present. This means
 `deb_*` fields, `verify_ssl`, `base_url`, and SSL cert fields are never read for
 simplified ACS refreshes. Stale/unexpected data in those columns is inert at runtime.
+
+## `.compact` on RestClient arg arrays drops the intended-empty POST body
+
+`Katello::HttpResource.issue_request` used `args = [method, payload, headers].compact`.
+For a bodyless POST (`payload == nil`, e.g. `Product.add_content`'s
+`self.post(path, nil, default_headers)`), `.compact` removes the nil body, the
+array shifts left to `[:post, default_headers]`, and RestClient binds the headers
+hash to its **payload** (body) argument -- serializing it as
+`x-www-form-urlencoded` form data. This mis-signs the request and produced
+`401 Invalid OAuth unit or secret` against Candlepin 5.
+
+The fix must branch on HTTP-verb arity, not nil-ness:
+
+```ruby
+bodyless_methods = [:get, :head, :delete]
+args = bodyless_methods.include?(method) ? [method, headers || {}]
+                                         : [method, payload, headers || {}]
+```
+
+`headers || {}` is required or headerless GETs (`candlepin_ping.rb`'s
+`get('/candlepin/status')`) raise `TypeError: no implicit conversion of nil into Hash`.
+Full write-up: `candlepin-oauth-compact-bug.md`. Tracked in SAT-49343 / CANDLEPIN-1269.
