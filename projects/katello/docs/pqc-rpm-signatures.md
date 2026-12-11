@@ -6,9 +6,9 @@ RHEL 9, and RHEL 10. Updated June 2026.
 ## Background
 
 NIST finalized three post-quantum cryptographic standards in 2024:
-- **FIPS 203 (ML-KEM)** — key encapsulation (replaces RSA/ECDH key exchange)
-- **FIPS 204 (ML-DSA)** — digital signatures (replaces RSA/ECDSA/EdDSA signing)
-- **FIPS 205 (SLH-DSA)** — stateless hash-based signatures (backup to ML-DSA)
+- **FIPS 203 (ML-KEM)** -- key encapsulation (replaces RSA/ECDH key exchange)
+- **FIPS 204 (ML-DSA)** -- digital signatures (replaces RSA/ECDSA/EdDSA signing)
+- **FIPS 205 (SLH-DSA)** -- stateless hash-based signatures (backup to ML-DSA)
 
 For RPM signatures, **ML-DSA** is the relevant standard. RPMs use OpenPGP signatures,
 and the IETF is standardizing PQC in OpenPGP via
@@ -22,7 +22,7 @@ and the IETF is standardizing PQC in OpenPGP via
 | ML-DSA-65+Ed25519 | NIST Level 3 (~128-bit PQ) | ~3.3 KB | rpm-rs test fixtures, lighter option |
 | ML-DSA-87+Ed448 | NIST Level 5 (~256-bit PQ) | ~4.6 KB | **Red Hat production** signing |
 
-Both are "composite" algorithms — the signature contains both a classical (Ed25519 or Ed448)
+Both are "composite" algorithms -- the signature contains both a classical (Ed25519 or Ed448)
 and a post-quantum (ML-DSA) component. Verification requires both to pass.
 
 ## RPM Format: v4 vs v6 Signatures
@@ -33,14 +33,14 @@ PQC signatures use the new **RPM v6 signature format** (`RPMTAG_OPENPGP`, tag 27
 |---------|-----------------|--------------|
 | Signature tag | `RPMSIGTAG_RSA` / `RPMSIGTAG_DSA` (binary) | `RPMTAG_OPENPGP` (base64 string array) |
 | Multiple signatures | No (one per package) | Yes (independent signatures, any algorithm) |
-| PQC support | No | Yes — algorithm-agnostic, delegates to OpenPGP |
+| PQC support | No | Yes -- algorithm-agnostic, delegates to OpenPGP |
 | Header-only signing | No (header+payload) | Yes (header-only, no rewriting needed to add sigs) |
-| Backward compat | — | v6 packages can carry a v4 legacy signature too |
+| Backward compat | -- | v6 packages can carry a v4 legacy signature too |
 
 Key upstream tracking:
-- [rpm#3385](https://github.com/rpm-software-management/rpm/issues/3385) — RFE for multiple OpenPGP signatures (merged in rpm 6.0-alpha)
-- [rpm#3713](https://github.com/rpm-software-management/rpm/issues/3713) — Backport multiple signature support to RPM 4.20 (RHEL 10's rpm version)
-- [rpm#3715](https://github.com/rpm-software-management/rpm/pull/3715) — Backport PR (merged)
+- [rpm#3385](https://github.com/rpm-software-management/rpm/issues/3385) -- RFE for multiple OpenPGP signatures (merged in rpm 6.0-alpha)
+- [rpm#3713](https://github.com/rpm-software-management/rpm/issues/3713) -- Backport multiple signature support to RPM 4.20 (RHEL 10's rpm version)
+- [rpm#3715](https://github.com/rpm-software-management/rpm/pull/3715) -- Backport PR (merged)
 
 ## Red Hat's Dual-Signing Approach
 
@@ -53,12 +53,12 @@ Header V4 RSA/SHA256 Signature, key ID fd431d51: OK
 ```
 
 Two GPG keys ship with `redhat-release`:
-- `/etc/pki/rpm-gpg/RPM-GPG-KEY-redhat-release` — classical RSA
-- `/etc/pki/rpm-gpg/RPM-GPG-KEY-PQC-redhat-release` — post-quantum ML-DSA-87+Ed448
+- `/etc/pki/rpm-gpg/RPM-GPG-KEY-redhat-release` -- classical RSA
+- `/etc/pki/rpm-gpg/RPM-GPG-KEY-PQC-redhat-release` -- post-quantum ML-DSA-87+Ed448
 
 ## RHEL 9: PQC Verification via Plugin
 
-**Documentation**: [RHEL 9 Security Hardening — Verifying RPM packages with post-quantum signatures](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/security_hardening/verifying-rpm-packages-with-post-quantum-signatures_security-hardening)
+**Documentation**: [RHEL 9 Security Hardening -- Verifying RPM packages with post-quantum signatures](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/security_hardening/verifying-rpm-packages-with-post-quantum-signatures_security-hardening)
 
 RHEL 9.7+ supports PQC RPM signature verification through a **dnf plugin**:
 
@@ -70,7 +70,7 @@ dnf install dnf-plugin-multisig
 /usr/lib/pqrpm/bin/rpmkeys --import /etc/pki/rpm-gpg/RPM-GPG-KEY-PQC-redhat-release
 
 # After this, dnf operations automatically verify v6 PQC signatures
-# via the multisig plugin — no changes to existing workflows
+# via the multisig plugin -- no changes to existing workflows
 ```
 
 The plugin hooks into dnf's transaction pipeline and verifies v6 signatures
@@ -80,9 +80,9 @@ as usual.
 
 ## RHEL 10: Native PQC Verification
 
-**Documentation**: [RHEL 10 Security Hardening — Verifying RPM packages with post-quantum signatures](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/security_hardening/verifying-rpm-packages-with-post-quantum-signatures_security-hardening)
+**Documentation**: [RHEL 10 Security Hardening -- Verifying RPM packages with post-quantum signatures](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/security_hardening/verifying-rpm-packages-with-post-quantum-signatures_security-hardening)
 
-RHEL 10.1+ has **native** v6 signature support in the system rpm — no plugin needed:
+RHEL 10.1+ has **native** v6 signature support in the system rpm -- no plugin needed:
 
 ```bash
 # Import the PQC public key into the standard rpm keyring
@@ -161,18 +161,18 @@ sig = report.signatures[0]
 # sig.is_verified() == True
 
 # System rpm recognizes the signature:
-# rpm -qip pqc-test.rpm →
+# rpm -qip pqc-test.rpm ->
 #   Signature: ML-DSA-65+Ed25519/SHA256, ..., Key ID 23cde04477b8bbcf
-#   (NOTTRUSTED only because key not in keyring — crypto is fully parsed)
+#   (NOTTRUSTED only because key not in keyring -- crypto is fully parsed)
 ```
 
 ### Upstream PQC Readiness Signals to Watch
 
-1. **rpm-rs `tests/compat.rs`** — contains `TODO: add ML-DSA to matrix once support exists`
+1. **rpm-rs `tests/compat.rs`** -- contains `TODO: add ML-DSA to matrix once support exists`
    for CentOS Stream 10 and Fedora. When resolved, the C rpm tool on those distros
    can fully verify ML-DSA signatures in the test matrix.
 
-2. **Sequoia-PGP** — ML-DSA is implemented but the main PQC merge request
+2. **Sequoia-PGP** -- ML-DSA is implemented but the main PQC merge request
    ([MR !1789](https://gitlab.com/sequoia-pgp/sequoia/-/merge_requests/1789))
    is still in draft, waiting for v6/crypto-refresh merge. The Nettle backend
-   (used by some distros) lacks ML-DSA — OpenSSL backend is required.
+   (used by some distros) lacks ML-DSA -- OpenSSL backend is required.

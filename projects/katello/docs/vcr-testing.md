@@ -62,8 +62,8 @@ Controlled by the `mode` environment variable:
 
 Default matchers (in order): `[:method, :path, :params, :body_json]`
 
-- `body_json` — custom matcher that parses JSON bodies for comparison (falls back to string comparison on parse errors)
-- `params` — custom matcher that compares URI query strings
+- `body_json` -- custom matcher that parses JSON bodies for comparison (falls back to string comparison on parse errors)
+- `params` -- custom matcher that compares URI query strings
 - Binary upload cassettes typically use `[:method, :path, :params]` (skip body matching)
 
 ## Re-recording Cassettes

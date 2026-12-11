@@ -4,14 +4,14 @@
 
 ## Summary
 
-Cosign (sigstore) workflows — sign, verify, attest, verify-attestation, attach sbom —
+Cosign (sigstore) workflows -- sign, verify, attest, verify-attestation, attach sbom --
 all work with Katello's container push registry today. Every cosign operation maps to
 standard OCI distribution spec calls (manifest GET/PUT, blob upload, tag creation).
 No special registry-side support is needed for basic functionality.
 
 A historical bug in pulp_container used `aiohttp.web.Response(text=...)` which
 appended `; charset=utf-8` to Content-Type headers on manifest responses. Cosign's
-strict media type parser rejected this. Fixed upstream in pulp_container ≥ 2.25.1 /
+strict media type parser rejected this. Fixed upstream in pulp_container >= 2.25.1 /
 2.26.0.
 
 ## What Works Today
@@ -20,16 +20,16 @@ All cosign operations on container push repos:
 
 | Cosign operation | Registry calls | Result |
 |---|---|---|
-| `cosign sign` | GET manifest, POST+PUT blob, PUT `.sig` manifest | ✅ |
-| `cosign verify` | GET `.sig` manifest, GET blob | ✅ |
-| `cosign attest` | GET manifest, POST+PUT blob, PUT `.att` manifest | ✅ |
-| `cosign verify-attestation` | GET `.att` manifest, GET blob | ✅ |
-| `cosign attach sbom` | POST+PUT blob, PUT `.sbom` manifest | ✅ |
+| `cosign sign` | GET manifest, POST+PUT blob, PUT `.sig` manifest | yes |
+| `cosign verify` | GET `.sig` manifest, GET blob | yes |
+| `cosign attest` | GET manifest, POST+PUT blob, PUT `.att` manifest | yes |
+| `cosign verify-attestation` | GET `.att` manifest, GET blob | yes |
+| `cosign attach sbom` | POST+PUT blob, PUT `.sbom` manifest | yes |
 
 Cosign artifacts are just ordinary OCI manifests stored under tag naming conventions:
-- `sha256-<digest>.sig` — signatures
-- `sha256-<digest>.att` — attestations (DSSE-wrapped SBOMs, provenance)
-- `sha256-<digest>.sbom` — raw SBOMs (deprecated in favor of `attest`)
+- `sha256-<digest>.sig` -- signatures
+- `sha256-<digest>.att` -- attestations (DSSE-wrapped SBOMs, provenance)
+- `sha256-<digest>.sbom` -- raw SBOMs (deprecated in favor of `attest`)
 
 ### Limitation: push repos only
 
@@ -60,7 +60,7 @@ vs actual images. Katello should:
 Pulp-container already classifies manifests by type (`cosign_signature`,
 `cosign_attestation`, `cosign_attestation_bundle`, `cosign_sbom`) via
 `Manifest.is_cosign()` / `get_cosign_type()`. Katello can leverage this
-without Pulp changes — it is purely Katello UI/API work on top of data
+without Pulp changes -- it is purely Katello UI/API work on top of data
 Pulp already provides.
 
 ### 2. OCI Referrers API support (spec compliance)
@@ -84,7 +84,7 @@ Pulp-container has no referrers support today. It would need:
 
 | Layer | Role | Referrers Status |
 |---|---|---|
-| **Pulp-container** (`~/pulp_container`) | Content storage + registry API | Not implemented — must go first |
+| **Pulp-container** (`~/pulp_container`) | Content storage + registry API | Not implemented -- must go first |
 | **Katello registry proxy** (`registry_proxies_controller.rb`) | Auth frontend to Pulp | Needs new route + controller action to proxy referrers |
 | **Smart proxy container gateway** (`smart_proxy_container_gateway`) | Capsule-side registry for hosts | Needs new Sinatra route to proxy referrers |
 
@@ -107,7 +107,7 @@ promote signed images to lifecycle environments).
 
 ## Detailed Knowledge
 
-- [cosign-oci-artifacts.md](../cosign-oci-artifacts.md) — how cosign stores artifacts in OCI registries (tag naming, manifest structure, media types, annotations)
-- [pulp-container-cosign-support.md](../pulp-container-cosign-support.md) — pulp_container's current cosign/OCI 1.1 support and gaps
+- [cosign-oci-artifacts.md](../cosign-oci-artifacts.md) -- how cosign stores artifacts in OCI registries (tag naming, manifest structure, media types, annotations)
+- [pulp-container-cosign-support.md](../pulp-container-cosign-support.md) -- pulp_container's current cosign/OCI 1.1 support and gaps
 - Cosign source code: ~/cosign
 - Pulp-container source code: ~/pulp_container

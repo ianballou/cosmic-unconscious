@@ -10,7 +10,7 @@ See also: [pqc-rpm-signatures.md](pqc-rpm-signatures.md) for general PQC backgro
 Robottelo currently relies on static RPM blobs committed to git (`tests/foreman/data/*.rpm`)
 and external fixture repos hosted on SatLab infrastructure (`repos_hosting_url`). Neither
 provides PQC-signed content. `rpm-rs` (PyPI package) can generate valid PQC-signed RPMs
-programmatically from Python — no `rpmbuild`, spec files, or host tooling required.
+programmatically from Python -- no `rpmbuild`, spec files, or host tooling required.
 
 Key capabilities:
 - Build RPM v4 and v6 format packages with arbitrary metadata, files, dependencies
@@ -36,7 +36,7 @@ assert hasattr(rpm_rs, 'BuildConfig')
 ```
 
 **Note**: The system `rpm` Python module (from `rpm-devel`) also imports as `import rpm`.
-The rpm-rs package imports as `import rpm_rs` — no conflict.
+The rpm-rs package imports as `import rpm_rs` -- no conflict.
 
 ## Test Key Pair
 
@@ -52,7 +52,7 @@ For robottelo, either:
 3. Load from rpm-rs package resources at runtime (if exposed)
 
 For matching Red Hat's production setup (ML-DSA-87+Ed448), you'd need to generate
-ML-DSA-87+Ed448 keys. The rpm-rs code supports both variants — the algorithm is
+ML-DSA-87+Ed448 keys. The rpm-rs code supports both variants -- the algorithm is
 determined entirely by the key type.
 
 ## Building and Signing PQC RPMs
@@ -293,7 +293,7 @@ def test_rhel9_verifies_pqc_via_multisig(
         '/usr/lib/pqrpm/bin/rpmkeys --import /path/to/pqc-public-key.asc'
     )
 
-    # Install package — multisig plugin hooks into dnf transaction
+    # Install package -- multisig plugin hooks into dnf transaction
     result = rhel_contenthost.execute('dnf install -y pqc-walrus')
     assert result.status == 0
 ```
@@ -344,11 +344,11 @@ def test_dual_signed_rpm(target_sat, rhel_contenthost, module_org):
 
 ### Where to Put Things in Robottelo
 
-- **Test keys**: `tests/foreman/data/pqc/` — vendor the rpm-rs ML-DSA-65+Ed25519 test
+- **Test keys**: `tests/foreman/data/pqc/` -- vendor the rpm-rs ML-DSA-65+Ed25519 test
   key pair (`.secret` and `.asc` files). Add to `DataFile` class in
   `robottelo/constants/__init__.py`.
 
-- **RPM factory helper**: `robottelo/helpers/rpm_factory.py` — wrapper around `rpm_rs`
+- **RPM factory helper**: `robottelo/helpers/rpm_factory.py` -- wrapper around `rpm_rs`
   with sensible defaults for test RPM generation. Shared across PQC and non-PQC tests.
 
 - **PQC tests**: `tests/foreman/api/test_pqc.py` or extend existing
@@ -358,7 +358,7 @@ def test_dual_signed_rpm(target_sat, rhel_contenthost, module_org):
 
 ### Hosting Test Repos on the Foreman Server
 
-The existing `repos_hosting_url` infrastructure (SatLab `infra-podman-*.infra.sat.rdu2.redhat.com`)
+The existing `repos_hosting_url` infrastructure
 hosts pre-built fixture repos. For PQC tests, generate repos at test time:
 
 ```python
@@ -383,27 +383,27 @@ parses ML-DSA signature metadata. Running `rpm -qip` on a PQC-signed RPM shows:
 Signature: ML-DSA-65+Ed25519/SHA256, Fri 05 Jun 2026, Key ID 23cde04477b8bbcf
 ```
 
-The `NOTTRUSTED` warning only means the key isn't imported — the cryptographic algorithm
+The `NOTTRUSTED` warning only means the key isn't imported -- the cryptographic algorithm
 is fully recognized and the signature data is correctly parsed.
 
 ### Gotchas
 
-1. **`import rpm_rs` not `import rpm`** — The PyPI package is `rpm-rs` but the Python
+1. **`import rpm_rs` not `import rpm`** -- The PyPI package is `rpm-rs` but the Python
    module is `rpm_rs`. The system `rpm` module (from `rpm-devel`) is a separate thing.
 
-2. **`with_file_contents(content, options)`** — argument order is content bytes first,
+2. **`with_file_contents(content, options)`** -- argument order is content bytes first,
    `FileOptions` second. The Rust API uses the opposite order; the Python binding
    swaps them.
 
-3. **v6 is the default** — `BuildConfig()` defaults to v6 format with zstd compression.
+3. **v6 is the default** -- `BuildConfig()` defaults to v6 format with zstd compression.
    Explicitly use `BuildConfig(format=rpm_rs.RpmFormat.V4)` for legacy v4 RPMs.
 
-4. **Key determines algorithm** — You don't select ML-DSA-65 vs ML-DSA-87 in code.
+4. **Key determines algorithm** -- You don't select ML-DSA-65 vs ML-DSA-87 in code.
    The `Signer` reads the key file and uses whatever algorithm the key was generated for.
 
-5. **`check_signatures()` vs `verify_signature()`** — `check_signatures()` returns a
+5. **`check_signatures()` vs `verify_signature()`** -- `check_signatures()` returns a
    report (doesn't raise on failure). `verify_signature()` raises on failure. Use
    `check_signatures()` for test assertions.
 
-6. **`is_verified()` is a method call** — Note the parentheses: `sig.is_verified()`,
+6. **`is_verified()` is a method call** -- Note the parentheses: `sig.is_verified()`,
    not `sig.is_verified`.

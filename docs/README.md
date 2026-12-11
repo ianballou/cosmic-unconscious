@@ -19,23 +19,20 @@ cd ~/cosmic-unconscious
 
 ```
 cosmic-unconscious/
-├── bootstrap.sh              # Deploy to any VM
-├── global/                   # Always deployed
-│   ├── config.yaml           # Goose provider, extensions, slash commands
-│   ├── guardrails.md         # Persistent instructions (injected every turn)
-│   ├── goosehints            # Global developer preferences
-│   └── skills/               # Cross-project methodology
-├── projects/                 # Deployed per-project
-│   ├── katello/
-│   │   ├── goosehints        # Project context
-│   │   ├── skills/           # Domain knowledge
-│   │   └── docs/             # Gotchas, patterns (growing knowledge base)
-│   └── foreman/
-│       ├── goosehints
-│       ├── skills/
-│       └── docs/
-├── recipes/                  # Cross-project reusable workflows
-└── docs/                     # This README and meta-docs
+|-- bootstrap.sh              # Deploy to any VM
+|-- global/                   # Always deployed
+|   |-- config.yaml           # Goose providers, extensions, slash commands
+|   |-- guardrails.md         # Persistent instructions (injected every turn)
+|   |-- goosehints            # Global developer preferences
+|   `-- skills/               # Cross-project methodology
+|-- projects/                 # One tree per project, deployed per-project
+|   |-- katello/              # goosehints + skills/ + docs/
+|   |-- foreman/
+|   |-- foreman-installer/
+|   |-- foremanctl/
+|   `-- robottelo/
+|-- recipes/                  # Cross-project reusable workflows
+`-- docs/                     # This README and meta-docs
 ```
 
 ## Recipes

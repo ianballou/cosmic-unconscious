@@ -1,16 +1,16 @@
 # Foreman Installer: Live VM Testing Notes
 
-Installer-specific details. See also `global/live-vm-testing.md` for general forklift/BATS/SELinux patterns.
+Installer-specific details. See also the global live-vm-testing skill for general VM testing, SELinux, and content workflow patterns.
 
 ## Dependent Puppet Module PRs
 
 The foreman-installer RPM bundles puppet modules at build time via the `Puppetfile`. They live under `/usr/share/foreman-installer/modules/`. There are no separate RPMs.
 
 Key bundled modules:
-- `puppet-pulpcore` → `modules/pulpcore/`
-- `puppet-foreman_proxy_content` → `modules/foreman_proxy_content/`
-- `puppet-foreman` → `modules/foreman/`
-- `puppet-foreman_proxy` → `modules/foreman_proxy/`
+- `puppet-pulpcore` -> `modules/pulpcore/`
+- `puppet-foreman_proxy_content` -> `modules/foreman_proxy_content/`
+- `puppet-foreman` -> `modules/foreman/`
+- `puppet-foreman_proxy` -> `modules/foreman_proxy/`
 
 If a dependent module PR was merged AFTER the COPR build, patch it manually:
 
@@ -27,8 +27,8 @@ Then fix the parser cache (see below).
 Kafo caches parsed puppet module metadata in `/usr/share/foreman-installer/parser_cache/*.yaml`. The cache is keyed by file path and **mtime**.
 
 If you modify a module's `init.pp`, you must do ONE of:
-- **Set the file mtime** to match the cache's `:mtime:` value: `sudo touch -d @<epoch> <path>/init.pp` — simplest for small patches.
-- **Update the cache YAML** — new parameters need entries in 6 sections: defaults (`:values:`), parameter list, docs (`:docs:`), types (`:types:`), groups (`:groups:`), and conditions.
+- **Set the file mtime** to match the cache's `:mtime:` value: `sudo touch -d @<epoch> <path>/init.pp` -- simplest for small patches.
+- **Update the cache YAML** -- new parameters need entries in 6 sections: defaults (`:values:`), parameter list, docs (`:docs:`), types (`:types:`), groups (`:groups:`), and conditions.
 - **Delete the cache file** and run `sudo foreman-installer --help` to regenerate (may fail without all dependencies).
 
 ## Migrations

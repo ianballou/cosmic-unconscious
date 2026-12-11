@@ -17,15 +17,15 @@ an **external HTTP server** (the "sigstore"), not in the container registry.
 ```
 Container Registry                    Sigstore (separate HTTP server)
 registry.redhat.io                    access.redhat.com/.../sigstore/
-┌─────────────────┐                   ┌───────────────────────────────────┐
-│ manifests/tags  │                   │ {repo}@sha256={digest}/signature-1│ ← GPG v4 (RSA)
-│ (images only)   │                   │ {repo}@sha256={digest}/signature-2│ ← GPG v6 (PQC)
-└─────────────────┘                   └───────────────────────────────────┘
++-----------------+                   +-----------------------------------+
+| manifests/tags  |                   | {repo}@sha256={digest}/signature-1| <- GPG v4 (RSA)
+| (images only)   |                   | {repo}@sha256={digest}/signature-2| <- GPG v6 (PQC)
+`-----------------+                   `-----------------------------------+
 ```
 
 - Binary OpenPGP packets wrapping a JSON payload
 - Signed with long-lived Red Hat GPG release keys
-- Client discovery via `/etc/containers/registries.d/*.yaml` (maps registries → sigstore URLs)
+- Client discovery via `/etc/containers/registries.d/*.yaml` (maps registries -> sigstore URLs)
 - Verification = GPG public key check
 - Red Hat's sigstore URL: `https://access.redhat.com/webassets/docker/content/sigstore`
 - URL convention: `{sigstore_base}/{repo_name}@sha256={digest_hex}/signature-{N}`
@@ -37,11 +37,11 @@ OCI manifests using the tag convention `sha256-{digest}.sig`.
 
 ```
 Container Registry
-┌──────────────────────────────────────────────┐
-│ myimage:latest                   ← the image │
-│ myimage:sha256-XXXX.sig          ← cosign sig│
-│ myimage:sha256-XXXX.att          ← attestation│
-└──────────────────────────────────────────────┘
++----------------------------------------------+
+| myimage:latest                   <- the image |
+| myimage:sha256-XXXX.sig          <- cosign sig|
+| myimage:sha256-XXXX.att          <- attestation|
+`----------------------------------------------+
 ```
 
 - Signature is ECDSA, stored in OCI manifest annotation
@@ -96,34 +96,34 @@ This is a **separate model** from cosign signatures, which are stored as regular
 
 ### Signature Sources During Sync
 
-`sync_stages.py` → `get_signature_source()` determines where to get GPG signatures:
+`sync_stages.py` -> `get_signature_source()` determines where to get GPG signatures:
 
-1. **`SIGSTORE`** — `remote.sigstore` is set → fetch from external sigstore URL
-2. **`API_EXTENSION`** — registry returns `X-Registry-Supports-Signatures: 1` → fetch from
+1. **`SIGSTORE`** -- `remote.sigstore` is set -> fetch from external sigstore URL
+2. **`API_EXTENSION`** -- registry returns `X-Registry-Supports-Signatures: 1` -> fetch from
    `GET /extensions/v2/{name}/signatures/{digest}`
-3. **`None`** — neither available → skip all signature processing
+3. **`None`** -- neither available -> skip all signature processing
 
 ### The Extensions API
 
 Pulp's registry always serves `X-Registry-Supports-Signatures: 1` on its `/v2/` response
-(hardcoded in `registry_api.py` → `default_response_headers`).
+(hardcoded in `registry_api.py` -> `default_response_headers`).
 
 **Routes** (`registry.py`):
-- `GET /extensions/v2/{path}/signatures/{digest}` — returns all `ManifestSignature` objects for a manifest
-- `PUT /extensions/v2/{path}/signatures/{digest}` — accepts a GPG signature push
+- `GET /extensions/v2/{path}/signatures/{digest}` -- returns all `ManifestSignature` objects for a manifest
+- `PUT /extensions/v2/{path}/signatures/{digest}` -- accepts a GPG signature push
 
 **This is NOT part of the OCI spec.** It's a Docker Distribution / Pulp convention.
 However, `containers/image` (used by podman, skopeo, buildah) natively supports it.
 
-### `extract_data_from_signature()` — The Core Parser
+### `extract_data_from_signature()` -- The Core Parser
 
 Located in `pulp_container/app/utils.py`. Parses raw OpenPGP packets to extract
 key ID, fingerprint, timestamp, and the embedded JSON payload.
 
 Called by three code paths:
-1. `sync_stages.py` → `_create_signature_declarative_content()` — during sync
-2. `registry_api.py` → PUT handler — when a signature is pushed via extensions API
-3. `sign.py` → `create_signature()` — when Pulp signs a manifest itself
+1. `sync_stages.py` -> `_create_signature_declarative_content()` -- during sync
+2. `registry_api.py` -> PUT handler -- when a signature is pushed via extensions API
+3. `sign.py` -> `create_signature()` -- when Pulp signs a manifest itself
 
 ### PQC Fix (pulp_container PR #2288)
 
@@ -146,12 +146,12 @@ Legacy signatures still sync. The sync task succeeds. This is data loss, not a s
 ## Client-Side Signature Discovery
 
 `containers/image` (podman/skopeo) checks for GPG signatures in this priority order
-(see `docker_image_src.go` → `GetSignaturesWithFormat()`):
+(see `docker_image_src.go` -> `GetSignaturesWithFormat()`):
 
-1. **Extensions API** (preferred) — if registry returns `X-Registry-Supports-Signatures: 1`,
+1. **Extensions API** (preferred) -- if registry returns `X-Registry-Supports-Signatures: 1`,
    fetch from `GET /extensions/v2/{name}/signatures/{digest}`
-2. **Lookaside/sigstore** (fallback) — use URL from `registries.d/*.yaml`
-3. **Sigstore attachments** (cosign) — always checked additionally if `use-sigstore-attachments: true`
+2. **Lookaside/sigstore** (fallback) -- use URL from `registries.d/*.yaml`
+3. **Sigstore attachments** (cosign) -- always checked additionally if `use-sigstore-attachments: true`
 
 This means if a registry serves the header, **clients auto-discover GPG signatures
 with no client-side sigstore URL configuration**. The client still needs `policy.json`
@@ -192,7 +192,7 @@ prepends organization and content structure to the repository path.
 Katello's `Pulp3::Repository::Docker` does not pass `sigstore` in `remote_options`.
 The field exists on Pulp's `ContainerRemote` model but is never set by Katello.
 
-Relevant code: `app/services/katello/pulp3/repository/docker.rb` → `remote_options`
+Relevant code: `app/services/katello/pulp3/repository/docker.rb` -> `remote_options`
 
 ### 2. No extensions API route in the registry proxy
 
@@ -200,8 +200,8 @@ Katello's registry proxy (`Api::Registry::RegistryProxiesController`) routes onl
 - `/v2/token`, manifests, blobs, uploads, `_catalog`, `tags/list`
 
 Missing:
-- `/extensions/v2/{path}/signatures/{digest}` — not proxied
-- `X-Registry-Supports-Signatures: 1` header — not forwarded from Pulp
+- `/extensions/v2/{path}/signatures/{digest}` -- not proxied
+- `X-Registry-Supports-Signatures: 1` header -- not forwarded from Pulp
 
 Without these, clients cannot discover or retrieve GPG signatures through Katello's registry.
 
@@ -222,11 +222,11 @@ keys to verify signatures. This should be configurable through global registrati
 | Aspect | ManifestSignature (GPG) | Cosign Manifest |
 |---|---|---|
 | Pulp model | `ManifestSignature` (dedicated) | `Manifest` with `type=cosign_signature` |
-| Parsed metadata | key_id, fingerprint, timestamp, creator | None — opaque pass-through |
+| Parsed metadata | key_id, fingerprint, timestamp, creator | None -- opaque pass-through |
 | Link to signed image | FK `signed_manifest` | Implicit via tag convention |
 | Queryable by key | Yes (`?key_id=...`) | No |
 | Bulk remove by key | Yes (`remove_signatures` action) | No |
-| Served via extensions API | Yes | No — regular OCI manifest pull |
+| Served via extensions API | Yes | No -- regular OCI manifest pull |
 | Requires Katello integration | Yes (not yet implemented) | No (already works as regular tags) |
 
 ## Cosign Verification Through a Mirror (Future)
@@ -253,7 +253,7 @@ docker:
 }
 ```
 
-This would work with **no Katello changes** — `.sig` tags sync as regular OCI manifests
+This would work with **no Katello changes** -- `.sig` tags sync as regular OCI manifests
 and `use-sigstore-attachments` tells the client to look for them in the same registry.
 
 ## Key Files
@@ -262,13 +262,13 @@ and `use-sigstore-attachments` tells the client to look for them in the same reg
 
 | File | What |
 |---|---|
-| `app/utils.py` | `extract_data_from_signature()`, `keyid_from_fingerprint()` — OpenPGP parsing |
-| `app/tasks/sync_stages.py` | `get_signature_source()`, `create_signatures()` — sync-time signature fetch |
-| `app/registry_api.py` | `Signatures` ViewSet — GET/PUT extensions API, `X-Registry-Supports-Signatures` header |
+| `app/utils.py` | `extract_data_from_signature()`, `keyid_from_fingerprint()` -- OpenPGP parsing |
+| `app/tasks/sync_stages.py` | `get_signature_source()`, `create_signatures()` -- sync-time signature fetch |
+| `app/registry_api.py` | `Signatures` ViewSet -- GET/PUT extensions API, `X-Registry-Supports-Signatures` header |
 | `app/registry.py` | URL routing for `/extensions/v2/{path}/signatures/` |
 | `app/models.py` | `ManifestSignature` model, `Manifest.is_cosign()` |
 | `app/serializers.py` | `ManifestSignatureSerializer`, `RemoveSignaturesSerializer` |
-| `app/viewsets.py` | `ManifestSignatureViewSet` — Pulp API for querying signatures |
+| `app/viewsets.py` | `ManifestSignatureViewSet` -- Pulp API for querying signatures |
 | `constants.py` | `SIGNATURE_SOURCE`, `SIGNATURE_HEADER`, `SIGNATURE_TYPE` |
 | `tests/functional/api/test_sync_signatures.py` | Tests including PQC test |
 
@@ -276,10 +276,10 @@ and `use-sigstore-attachments` tells the client to look for them in the same reg
 
 | File | What |
 |---|---|
-| `app/services/katello/pulp3/repository/docker.rb` | `remote_options` — where `sigstore` would be added |
-| `app/services/katello/pulp3/repository.rb` | `sync_url_params` — where `signed_only` would be added |
-| `app/controllers/katello/api/registry/registry_proxies_controller.rb` | Registry proxy — needs extensions route |
-| `config/routes/api/registry.rb` | Registry routes — needs `/extensions/v2/` |
+| `app/services/katello/pulp3/repository/docker.rb` | `remote_options` -- where `sigstore` would be added |
+| `app/services/katello/pulp3/repository.rb` | `sync_url_params` -- where `signed_only` would be added |
+| `app/controllers/katello/api/registry/registry_proxies_controller.rb` | Registry proxy -- needs extensions route |
+| `config/routes/api/registry.rb` | Registry routes -- needs `/extensions/v2/` |
 
 ## Testing PQC Signatures
 

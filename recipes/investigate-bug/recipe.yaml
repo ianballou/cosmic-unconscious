@@ -8,10 +8,10 @@ instructions: |
   Follow the investigate-bug skill for methodology.
   Use any project-specific skills available in your context for domain knowledge.
 
-  Key resources on this VM:
-  - Rails console: cd ../foreman && bundle exec rails console (run from foreman sibling dir)
-  - Logs: /var/log/foreman/, /var/log/messages
-  - Pulp API: https://localhost:24816
+  Key resources (Foreman services run INSIDE forge vagrant VMs, not on this host):
+  - Ask the user which VM to work in (a dev VM, e.g. quadlet, or a production-like one).
+  - Load the live-vm-testing skill first: SSH access, keys, VM names, hammer/API usage.
+  - Logs, Pulp API, rails console, and podman containers all live inside the VM.
 
   Be thorough. Check logs. Reproduce if possible. Distinguish code bugs from user error.
 

@@ -6,11 +6,9 @@ description: Katello test patterns, factories, and conventions
 # Katello Testing
 
 ## Running Tests
-All rake/rails commands run from the sibling foreman/ directory.
-- All: cd ../foreman && bundle exec rake test:katello:test TESTOPTS="-v"
-- Single file: cd ../foreman && bundle exec ruby -Itest ../katello/test/path.rb
-- Single method: add -n test_method_name
-- React: npx jest webpack/path/to/test
+Command invocations live in the katello project .goosehints -- the single
+source of truth. All rake/rails commands run from the sibling foreman/
+directory.
 
 ## Test Organization
 - Model tests: test/models/katello/

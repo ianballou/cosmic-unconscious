@@ -1,4 +1,4 @@
-# Pulp Domains in Katello — Effort Analysis
+# Pulp Domains in Katello -- Effort Analysis
 
 ## What Are Pulp Domains?
 
@@ -9,12 +9,12 @@ under the `default` domain when first enabled.
 **Status**: Still in tech preview as of 2026-06 (pulp/pulpcore#7261 tracks removing that label).
 
 **Plugin compatibility**: All plugins Katello uses are `domain_compatible = True`:
-- pulpcore (incl. pulp_file, pulp_certguard) ✅
-- pulp_rpm ✅
-- pulp_deb ✅
-- pulp_container ✅
-- pulp_ansible ✅
-- pulp_python ✅
+- pulpcore (incl. pulp_file, pulp_certguard) yes
+- pulp_rpm yes
+- pulp_deb yes
+- pulp_container yes
+- pulp_ansible yes
+- pulp_python yes
 
 ## How Domains Change URLs
 
@@ -102,12 +102,12 @@ $api_directory = {
 
 ### Why Apache Rules Do NOT Need Changing for Content
 
-**The `<Location /pulp/content>` directive matches all sub-paths** — including
+**The `<Location /pulp/content>` directive matches all sub-paths** -- including
 `/pulp/content/default/Org/...`. Apache's `<Location>` is prefix-matching by default.
 So the existing ProxyPass rule already forwards domain-prefixed content URLs to the
 Pulp content app correctly.
 
-The content app itself handles parsing `{pulp_domain}` from the path — Apache
+The content app itself handles parsing `{pulp_domain}` from the path -- Apache
 just needs to forward everything under `/pulp/content/` to the content socket, which it
 already does.
 
@@ -125,9 +125,9 @@ In practice, Katello would likely only use the `default` domain, so a third opti
 
 ### Container and Ansible Paths
 
-- **Container**: `/pulp/container/` — proxied via `puppet-pulpcore/manifests/plugin/container.pp`.
+- **Container**: `/pulp/container/` -- proxied via `puppet-pulpcore/manifests/plugin/container.pp`.
   Would need similar investigation for domain-prefixed paths.
-- **Ansible Galaxy**: `/pulp_ansible/galaxy/` — proxied via `puppet-pulpcore/manifests/plugin/ansible.pp`.
+- **Ansible Galaxy**: `/pulp_ansible/galaxy/` -- proxied via `puppet-pulpcore/manifests/plugin/ansible.pp`.
   This path is outside `/pulp/` so may not be affected, but needs verification.
 
 ## Scope of Katello Code Changes
@@ -138,7 +138,7 @@ These all need updating to insert the domain name:
 
 | File | What |
 |------|------|
-| `app/models/katello/repository.rb:489` | `full_path()` — builds content URL for clients |
+| `app/models/katello/repository.rb:489` | `full_path()` -- builds content URL for clients |
 | `app/services/katello/pulp3/repository/yum.rb:88` | Content URL for yum repos |
 | `app/services/katello/pulp3/repository/generic.rb:34` | Generic content path prefix |
 | `app/helpers/katello/katello_urls_helper.rb:69` | URL helper |
@@ -187,10 +187,10 @@ reference `/pulp/api/v3/` and `/pulp/content/` paths. These would all need updat
 
 | Category | Effort | Risk |
 |----------|--------|------|
-| **Apache/proxy rules** | Low | Low — content paths "just work", API path needs one Location change |
-| **Katello hardcoded paths** | Medium | Medium — ~10 files, but each needs careful domain injection |
-| **Pulp API client config** | Low-Medium | Medium — depends on generated client domain support |
-| **Puppet/installer** | Medium | Low — straightforward config additions |
+| **Apache/proxy rules** | Low | Low -- content paths "just work", API path needs one Location change |
+| **Katello hardcoded paths** | Medium | Medium -- ~10 files, but each needs careful domain injection |
+| **Pulp API client config** | Low-Medium | Medium -- depends on generated client domain support |
+| **Puppet/installer** | Medium | Low -- straightforward config additions |
 | **Smart proxy** | Low | Low |
 | **Tests** | High | Low risk but high volume of mechanical changes |
 | **Total** | **Medium-Large** | **Medium overall** |
@@ -205,7 +205,7 @@ extra path segment (`/pulp/content/{domain}/...` instead of `/pulp/content/...`)
 because `<Location>` is prefix-matching. The content app handles the domain extraction
 internally. So **the Apache content rules would not need to change at all**.
 
-The **only Apache rule that breaks** is the API path: `/pulp/api/v3` → `/pulp/{domain}/api/v3`.
+The **only Apache rule that breaks** is the API path: `/pulp/api/v3` -> `/pulp/{domain}/api/v3`.
 This requires either:
 - A `<LocationMatch>` regex pattern, or
 - Just adding `<Location /pulp/default/api/v3>` if only the default domain is used
@@ -228,16 +228,16 @@ backends), the effort is **medium-large** and requires a design phase for:
 
 ## Sources
 
-- `pulpcore/app/models/domain.py` — Domain model definition
-- `pulpcore/content/__init__.py` — Content app URL registration
-- `pulpcore/content/handler.py` — Content request handling with domain filtering
-- `pulpcore/content/authentication.py` — Domain extraction from URL
-- `pulpcore/middleware.py` — DomainMiddleware for API requests
-- `pulpcore/app/find_url.py` — API URL construction with domain slug
-- `pulpcore/app/settings.py` — DOMAIN_ENABLED default, CONTENT_PATH_PREFIX
-- `pulpcore/app/serializers/fields.py` — Distribution URL construction
-- `puppet-pulpcore/manifests/apache.pp` — Apache proxy configuration
-- `puppet-pulpcore/manifests/plugin/container.pp` — Container path proxying
-- `katello/app/models/katello/repository.rb` — `full_path()` content URL construction
-- `katello/app/models/katello/concerns/smart_proxy_extensions.rb` — Pulp API config
-- `pulp/pulpcore#7261` — Tracking issue to remove domains from tech preview
+- `pulpcore/app/models/domain.py` -- Domain model definition
+- `pulpcore/content/__init__.py` -- Content app URL registration
+- `pulpcore/content/handler.py` -- Content request handling with domain filtering
+- `pulpcore/content/authentication.py` -- Domain extraction from URL
+- `pulpcore/middleware.py` -- DomainMiddleware for API requests
+- `pulpcore/app/find_url.py` -- API URL construction with domain slug
+- `pulpcore/app/settings.py` -- DOMAIN_ENABLED default, CONTENT_PATH_PREFIX
+- `pulpcore/app/serializers/fields.py` -- Distribution URL construction
+- `puppet-pulpcore/manifests/apache.pp` -- Apache proxy configuration
+- `puppet-pulpcore/manifests/plugin/container.pp` -- Container path proxying
+- `katello/app/models/katello/repository.rb` -- `full_path()` content URL construction
+- `katello/app/models/katello/concerns/smart_proxy_extensions.rb` -- Pulp API config
+- `pulp/pulpcore#7261` -- Tracking issue to remove domains from tech preview

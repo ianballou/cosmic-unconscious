@@ -1,94 +1,138 @@
 # cosmic-unconscious goose configuration
-# Provider settings — preserved from existing setup
-#GCP_PROJECT_ID:
-#GCP_LOCATION:
-GCP_MAX_RETRIES: '6'
-GCP_INITIAL_RETRY_INTERVAL_MS: '5000'
-GCP_BACKOFF_MULTIPLIER: '2'
-GCP_MAX_RETRY_INTERVAL_MS: '320000'
-CLAUDE_THINKING_TYPE: adaptive
-GOOSE_THINKING_EFFORT: medium
-GOOSE_PLANNER_PROVIDER: openai
-GOOSE_PLANNER_MODEL: gpt-5.6-sol
-active_provider: openai
+# Deployed by bootstrap.sh to ~/.config/goose/config.yaml.
+# Providers: custom_enmaas (daily driver), openai (planner + alternate).
+# GCP Vertex AI config removed 2026-12; provider retired in favor of the two above.
+
+GOOSE_MODE: auto
 GOOSE_TELEMETRY_ENABLED: false
 GOOSE_CLI_THEME: light
-
-providers:
-  gcp_vertex_ai:
-    enabled: true
-    model: claude-opus-4-6
-    configured: true
-  openai:
-    enabled: true
-    model: gpt-5.6-luna
-    configured: true
-active_provider: openai
-
-# Behavior
-GOOSE_MODE: auto
-
-# Slash commands
 slash_commands:
-  - command: "bug"
-    recipe_path: "~/.local/share/goose/recipes/investigate-bug.yaml"
-  - command: "design"
-    recipe_path: "~/.local/share/goose/recipes/design-feature.yaml"
-  - command: "explore"
-    recipe_path: "~/.local/share/goose/recipes/find-code.yaml"
-  - command: "capture"
-    recipe_path: "~/.local/share/goose/recipes/capture-learning.yaml"
-  - command: "fix"
-    recipe_path: "~/.local/share/goose/recipes/fix-bug.yaml"
-  - command: "review"
-    recipe_path: "~/.local/share/goose/recipes/code-review.yaml"
-
-# Extensions
+- command: bug
+  recipe_path: ~/.local/share/goose/recipes/investigate-bug.yaml
+- command: design
+  recipe_path: ~/.local/share/goose/recipes/design-feature.yaml
+- command: explore
+  recipe_path: ~/.local/share/goose/recipes/find-code.yaml
+- command: capture
+  recipe_path: ~/.local/share/goose/recipes/capture-learning.yaml
+- command: fix
+  recipe_path: ~/.local/share/goose/recipes/fix-bug.yaml
+- command: review
+  recipe_path: ~/.local/share/goose/recipes/code-review.yaml
 extensions:
   developer:
     enabled: true
     type: platform
     name: developer
+    description: Write and edit files, and execute shell commands
+    display_name: Developer
     bundled: true
   analyze:
     enabled: true
     type: platform
     name: analyze
+    description: 'Analyze code structure with tree-sitter: directory overviews, file details, symbol call graphs'
+    display_name: Analyze
     bundled: true
   summon:
     enabled: true
     type: platform
     name: summon
+    description: Load knowledge and delegate tasks to subagents
+    display_name: Summon
     bundled: true
   skills:
     enabled: true
     type: platform
     name: skills
+    description: Discover and provide skill instructions from filesystem and builtins
+    display_name: Skills
     bundled: true
   todo:
     enabled: true
     type: platform
     name: todo
+    description: Enable a todo list for goose so it can keep track of what it is doing
+    display_name: Todo
     bundled: true
   tom:
     enabled: true
     type: platform
     name: tom
+    description: Inject custom context into every turn via GOOSE_MOIM_MESSAGE_TEXT and GOOSE_MOIM_MESSAGE_FILE environment variables
+    display_name: Top Of Mind
     bundled: true
   extensionmanager:
     enabled: true
     type: platform
     name: Extension Manager
+    description: Enable extension management tools for discovering, enabling, and disabling extensions
+    display_name: Extension Manager
     bundled: true
   atlassian-mcp:
     enabled: true
     type: streamable_http
     name: atlassian-mcp
     description: ''
-    uri: https://mcp.atlassian.com/v1/mcp/authv2
+    uri: https://mcp.atlassian.com/v2/mcp
     envs: {}
     env_keys: []
     headers: {}
     timeout: null
     socket: null
     bundled: false
+  apps:
+    enabled: true
+    type: platform
+    name: apps
+    description: Create and manage custom Goose apps through chat. Apps are HTML/CSS/JavaScript and run in sandboxed windows.
+    display_name: Apps
+    bundled: true
+  orchestrator:
+    enabled: false
+    type: platform
+    name: orchestrator
+    description: 'Manage agent sessions: list, view, start, send messages, interrupt, and stop agents'
+    display_name: Orchestrator
+    bundled: true
+  code_execution:
+    enabled: false
+    type: platform
+    name: code_execution
+    description: Goose will make extension calls through code execution, saving tokens
+    display_name: Code Mode
+    bundled: true
+  chatrecall:
+    enabled: false
+    type: platform
+    name: chatrecall
+    description: Search past conversations and load session summaries for contextual memory
+    display_name: Chat Recall
+    bundled: true
+  summarize:
+    enabled: false
+    type: platform
+    name: summarize
+    description: Load files/directories and get an LLM summary in a single call
+    display_name: Summarize
+    bundled: true
+  scheduler:
+    enabled: true
+    type: platform
+    name: scheduler
+    description: Create and manage scheduled recipe execution
+    display_name: Scheduler
+    bundled: true
+providers:
+  openai:
+    enabled: true
+    model: gpt-6.2-astra
+    configured: true
+  custom_enmaas:
+    enabled: true
+    model: rits/zai-org/glm-5-3
+    configured: true
+active_provider: custom_enmaas
+GOOSE_THINKING_EFFORT: high
+GOOSE_PLANNER_PROVIDER: openai
+GOOSE_PLANNER_MODEL: gpt-6-sol

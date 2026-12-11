@@ -1,9 +1,9 @@
 # Gotchas & Surprises
 
-## foremanctl "features" ≠ foreman-maintain "features"
+## foremanctl "features" != foreman-maintain "features"
 - foremanctl features = plugins/components to install (katello, REX, etc.)
 - foreman-maintain features = runtime-detected system capabilities used by checks/procedures
-- Don't confuse these — they serve completely different purposes
+- Don't confuse these -- they serve completely different purposes
 
 ## check_subuid_subgid and certificate_checks roles exist but aren't wired into the checks playbook
 - They exist as roles in src/roles/ but aren't in the loop in src/roles/checks/tasks/main.yml
@@ -24,18 +24,18 @@
 ## health.yml vars file doesn't exist
 The health playbook (`src/playbooks/health/health.yaml`) references `../../vars/health.yml`
 in `vars_files`, but this file does not exist. It works because Ansible 2.15+ silently
-ignores missing `vars_files` entries — but this is undocumented/fragile behavior.
+ignores missing `vars_files` entries -- but this is undocumented/fragile behavior.
 
 ## `db:` parameter is deprecated in community.postgresql
 The health check roles use `db:` in `community.postgresql.postgresql_query` tasks.
-This triggers a deprecation warning — `login_db:` is the correct parameter. The existing
+This triggers a deprecation warning -- `login_db:` is the correct parameter. The existing
 `check_database_connection` role already uses `login_db:` correctly.
 
 ## httpd wasn't always in foreman.target
 The commit adding httpd to `foreman.target` via a systemd drop-in (`Fixes #535`) landed
 on 2026-06-03. Systems deployed before that date don't have the drop-in, so `systemctl
 list-dependencies foreman.target` won't include httpd. The dynamic service check
-(`check_services`) won't catch httpd being down on those older deployments — though
+(`check_services`) won't catch httpd being down on those older deployments -- though
 `check_foreman_api` will still detect the effect (503/connection refused). Running
 `foremanctl deploy` on an older system will install the drop-in.
 

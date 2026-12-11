@@ -27,13 +27,13 @@ podman secret inspect --showsecret <name> --format "{{.SecretData}}"
 ls -la /etc/containers/systemd/
 cat /etc/containers/systemd/postgresql.container
 
-# Service restart order: postgresql → redis → pulp-api, pulp-content, pulp-worker → candlepin → foreman
+# Service restart order: postgresql -> redis -> pulp-api, pulp-content, pulp-worker -> candlepin -> foreman
 ```
 
 ## Architecture
 
 - All backend services run as **Podman containers managed by systemd** (quadlets)
-- Network mode: `host` — all containers communicate via localhost
+- Network mode: `host` -- all containers communicate via localhost
 - Service management via systemd units generated from `.container` files in `/etc/containers/systemd/`
 
 ## Services
@@ -44,7 +44,7 @@ cat /etc/containers/systemd/postgresql.container
 | Redis | 6379 | redis |
 | Pulp API | 24817 | pulp-api |
 | Pulp Content | 24816 | pulp-content |
-| Pulp Workers | — | pulp-worker@1-N |
+| Pulp Workers | -- | pulp-worker@1-N |
 | Candlepin | 23443 (HTTPS) | candlepin |
 | Foreman | 3000 (dev) / 443 (prod) | foreman |
 

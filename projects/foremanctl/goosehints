@@ -1,32 +1,27 @@
-# Foremanctl Migration Project
-# Migrating foreman-maintain functionality into foremanctl
+# Foremanctl
 
-## Context
-- foreman-maintain: Ruby-based tool (Clamp CLI) for health checks, maintenance, upgrades of Foreman/Katello
-- foremanctl: Python/Ansible-based tool (Obsah CLI framework wrapping Ansible playbooks) for containerized Foreman deployment
-- Source repos:
-  - /home/vagrant/foreman_maintain (foreman-maintain, Ruby)
-  - /home/vagrant/foremanctl (foremanctl, Python/Ansible)
-- Before starting any task, run load_skill("foremanctl-docs") to review accumulated project knowledge (design, migration map, gotchas, patterns).
-- The docs loaded via foremanctl-docs are read-only copies deployed by bootstrap. The source of truth is ~/cosmic-unconscious/projects/foremanctl/docs/. Never edit the copies under .agents/skills/.
-- At the end of each session, remind the user to update the source docs in ~/cosmic-unconscious/projects/foremanctl/docs/ and commit in that repo (cd ~/cosmic-unconscious && git add -A && git commit).
+Containerized Foreman/Katello deployment via podman quadlets + Ansible, wrapping
+the obsah CLI. The upstream AGENTS.md in this repo auto-loads in goose -- do not
+duplicate its content (build/test commands, obsah conventions, role layout).
 
-## Architecture Quick Reference
-- foremanctl commands = Ansible playbooks in src/playbooks/<name>/<name>.yaml
-- foremanctl checks = Ansible roles in src/roles/check_<name>/, registered in src/roles/checks/tasks/main.yml
-- foremanctl features = plugin registry in src/features.yaml (NOT same as foreman-maintain features)
-- CLI framework = obsah (pip package), auto-discovers playbooks, exposes as subcommands
-- CLI params defined in metadata.obsah.yaml per playbook, passed as Ansible extra vars
-- Output formatting via custom Ansible callback plugin in src/callback_plugins/foremanctl.py
+## Setup on the forge host
+- Repo: ~/foremanctl. Production playbooks/roles in src/; the dev/testing twin
+  `forge` uses development/ as its data directory.
+- Forge vagrant VMs are defined in boxes.yaml (user-local, gitignored; e.g.
+  quadlet, client, proxy) and run under libvirt. This host runs no Foreman
+  services itself.
+- Connect to VMs per the live-vm-testing skill (direct SSH, .vagrant/machines keys).
 
-## Current State (as of 2026-04-21)
-- foremanctl has 4 commands: checks, deploy, features, pull-images
-- foreman-maintain has 12 commands: health, upgrade, update, service, backup, restore, packages, advanced, plugin, self-upgrade, maintenance-mode, report
-- ~53 checks in foreman-maintain, 4-6 check roles in foremanctl
-- Migration priority: health checks → service mgmt → maintenance mode → packages → backup/restore → upgrade
+## Working in a VM
+- To inspect or debug anything, go into the VM the user specifies -- a dev VM
+  (commonly quadlet) or a production-like one. Read before changing anything there.
+- On-VM foremanctl runs from the deployed checkout via its venv; see the
+  live-vm-testing skill for the invocation pattern.
 
-## Key Files
-- Migration map: docs/migration-map.md
-- Design decisions: docs/design.md
-- Patterns for adding features: docs/patterns.md
-- Surprises and pitfalls: docs/gotchas.md
+## Knowledge
+- load_skill("foremanctl-docs") for accumulated knowledge (gotchas, checks,
+  patterns, debugging, deployment scenarios).
+- The docs are read-only copies deployed by bootstrap; the source of truth is
+  ~/cosmic-unconscious/projects/foremanctl/docs/. Never edit the copies.
+- For migration history only, see ~/cosmic-unconscious/projects/foremanctl/docs/archive/.
+- At session end, remind me to update the source docs and commit in cosmic-unconscious.

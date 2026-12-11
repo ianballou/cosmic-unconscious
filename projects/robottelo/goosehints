@@ -1,0 +1,7 @@
+# Robottelo testing
+
+Before running tests, check `conf/server.yaml`:
+- For a single Satellite, use `XDIST_BEHAVIOR: run-on-one`; `on-demand` can send workers to other Satellites.
+- Set `INSTALL_METHOD` to match the target (`foremanctl` or `foreman_installer`), or tests can be silently deselected.
+
+For fixture failures, test selection, or environment-specific troubleshooting, see `load_skill("robottelo-docs/testing-troubleshooting.md")`.

@@ -36,7 +36,7 @@ is read by a rake task), trace the full path:
 - Do the types match? (e.g., string vs uuid, symbol keys vs string keys)
 - If a fix changes the producer's output, does the consumer's interface
   (options, parameters, column headers) still make sense?
-- Check for "orphaned" options — e.g., a UI dropdown offering a choice
+- Check for "orphaned" options -- e.g., a UI dropdown offering a choice
   that the backend silently ignores after a refactor.
 
 ## Step 5: Document

@@ -1,4 +1,4 @@
-# Robottelo Testing Hints
+# Robottelo testing and troubleshooting
 
 ## Content Host Provisioning
 - Content hosts are provisioned as **containers by default** via Broker's Container provider (podman).
@@ -30,15 +30,15 @@
 ## Podman Secret Workflow (foremanctl / containerized satellite)
 - Configs like `candlepin.conf` are injected as podman secrets, not bind mounts.
 - To view: `podman secret inspect <name> --showsecret --format '{{.SecretData}}'`
-- To update: dump → edit → `podman secret rm <name>` → `podman secret create <name> <file>` → restart service.
+- To update: dump -> edit -> `podman secret rm <name>` -> `podman secret create <name> <file>` -> restart service.
 - In-container edits (e.g., `podman exec ... sed -i`) are lost on restart.
 - Quadlet files live at `/etc/containers/systemd/<service>.container`.
 
 ## PQC (Post-Quantum Cryptography) Testing
 - ML-DSA-65 certificates are ~14KB vs ~2KB for RSA. This breaks any component passing certs via HTTP headers.
-- pulp-content uses aiohttp with `max_field_size=8190` default — rejects PQC client certs in headers.
+- pulp-content uses aiohttp with `max_field_size=8190` default -- rejects PQC client certs in headers.
 - Chrome 150+ required for UI testing (ML-DSA TLS support).
-- Candlepin `Importer.java` has a code gap: when manifests lack a scheme file, it falls back to the default crypto scheme only — never tries alternative schemes. Config-only fix is not possible.
+- Candlepin `Importer.java` has a code gap: when manifests lack a scheme file, it falls back to the default crypto scheme only -- never tries alternative schemes. Config-only fix is not possible.
 - You cannot do a partial hybrid setup (PQC signing + RSA fallback) without propagating the RSA CA into the full TLS chain (Apache, Pulp, content hosts).
 - Content hosts need `DEFAULT:PQ` crypto policy + OpenSSL 3.5+ to connect to PQC satellites.
 

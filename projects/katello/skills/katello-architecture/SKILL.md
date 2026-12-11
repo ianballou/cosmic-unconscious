@@ -5,7 +5,7 @@ description: Katello codebase architecture and code flow patterns
 
 # Katello Architecture
 
-## Code Flow: API Request → Action → Pulp
+## Code Flow: API Request -> Action -> Pulp
 1. Request hits controller (inherits Katello::Api::V2::ApiController)
 2. Controller finds/authorizes resource via before_action
 3. Controller calls sync_task or async_task to trigger a Dynflow action

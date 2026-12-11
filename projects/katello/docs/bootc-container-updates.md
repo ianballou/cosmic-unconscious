@@ -7,31 +7,31 @@ How bootc pulls and updates OS images, and how Katello supports it.
 bootc does NOT pull containers the way podman traditionally does. The pull
 happens in two stages:
 
-### Stage 1: podman pulls from registry → containers-storage
+### Stage 1: podman pulls from registry -> containers-storage
 
 ```
 bootc upgrade
-  → podman pull (via libpod HTTP API on a private unix socket)
-    → containers/image (Go) talks to registry
-    → containers/storage stores layers locally
+  -> podman pull (via libpod HTTP API on a private unix socket)
+    -> containers/image (Go) talks to registry
+    -> containers/storage stores layers locally
 ```
 
 bootc calls podman through the libpod HTTP API (`podman_client.rs`) to pull
 into bootc's **private** containers-storage at `/ostree/bootc/storage/`.
 This is separate from the user's podman storage.
 
-Source: `crates/lib/src/deploy.rs` `pull_unified()` → `crates/lib/src/podman_client.rs`
+Source: `crates/lib/src/deploy.rs` `pull_unified()` -> `crates/lib/src/podman_client.rs`
 
 For docker transport (registry pulls), it uses the libpod HTTP API directly.
 For other transports (oci:, dir:, etc.), it falls back to `podman pull` subprocess.
 
-### Stage 2: ostree-rs-ext reads from local storage → ostree repo
+### Stage 2: ostree-rs-ext reads from local storage -> ostree repo
 
 ```
 skopeo proxy (reads containers-storage locally)
-  → ostree-rs-ext (Rust)
-    → Decompressor (handles gzip OR zstd)
-    → imports tar entries into ostree repo
+  -> ostree-rs-ext (Rust)
+    -> Decompressor (handles gzip OR zstd)
+    -> imports tar entries into ostree repo
 ```
 
 After podman has the image in local containers-storage, bootc reads it via
@@ -54,7 +54,7 @@ ranging from ~0.5MB to ~238MB.
 
 **Network level (stage 1):** Standard OCI layer deduplication. podman compares
 layer digests against what's already in local containers-storage. Unchanged
-layers are skipped entirely — not downloaded. When a bootc OS update changes
+layers are skipped entirely -- not downloaded. When a bootc OS update changes
 5 packages out of 60, only ~5 layers need downloading.
 
 **ostree import level (stage 2):** Each layer maps to an ostree ref. If the ref
@@ -75,11 +75,11 @@ at the file level.
 
 Published bootc images from quay.io (centos-bootc, fedora-bootc) use **gzip
 component layers**, NOT zstd:chunked. Verified by inspecting actual manifests
-synced into Katello — all layers have mediaType `application/vnd.oci.image.layer.v1.tar+gzip`
+synced into Katello -- all layers have mediaType `application/vnd.oci.image.layer.v1.tar+gzip`
 with no `io.github.containers.zstd-chunked.*` annotations.
 
 The component layer approach makes zstd:chunked unnecessary for these images.
-zstd:chunked solves "one giant layer where only a few files changed" — but
+zstd:chunked solves "one giant layer where only a few files changed" -- but
 bootc images don't have that problem because they're already split by component.
 
 ## zstd decompression support
@@ -128,7 +128,7 @@ Source: `containers/storage` `pkg/chunked/storage_linux.go` `getProperDiffer()`
 
 1. Read TOC location from layer annotations
 2. Fetch TOC via `GetBlobAt()` (HTTP Range request on the blob)
-3. Parse TOC — lists every file with byte offset, size, checksum
+3. Parse TOC -- lists every file with byte offset, size, checksum
 4. Compare against local storage (overlay layers + ostree repos)
 5. Fetch only changed chunks via more `GetBlobAt()` calls
 6. Assemble layer locally from cached + newly downloaded files
@@ -136,7 +136,7 @@ Source: `containers/storage` `pkg/chunked/storage_linux.go` `getProperDiffer()`
 If no TOC is found: falls back to full layer download (or converts to
 zstd:chunked locally if `convert_images = true`).
 
-### The GetBlobAt implementation — actual HTTP Range requests
+### The GetBlobAt implementation -- actual HTTP Range requests
 
 From `containers/image` `docker/docker_image_src.go`:
 
@@ -146,7 +146,7 @@ headers["Range"] = []string{fmt.Sprintf("bytes=%s", strings.Join(rangeVals, ",")
 
 Sends multi-range HTTP Range headers to `/v2/{name}/blobs/{digest}`.
 Handles both 206 (Partial Content with multipart) and 200 (server doesn't
-support Range — splits full response client-side as fallback).
+support Range -- splits full response client-side as fallback).
 
 ### Relevance to bootc
 
@@ -164,10 +164,10 @@ Just standard OCI registry operations:
 
 | What bootc needs | Supported? | How |
 |---|---|---|
-| Serve manifest by tag/digest | ✅ | Proxied to Pulp, byte-for-byte passthrough |
-| Serve individual blobs by digest | ✅ | 302 redirect to Pulp content app |
-| Sync zstd-compressed layers | ✅ | Pulp stores blobs as opaque artifacts |
-| Client skips layers by digest | ✅ | Client-side, no server involvement |
+| Serve manifest by tag/digest | yes | Proxied to Pulp, byte-for-byte passthrough |
+| Serve individual blobs by digest | yes | 302 redirect to Pulp content app |
+| Sync zstd-compressed layers | yes | Pulp stores blobs as opaque artifacts |
+| Client skips layers by digest | yes | Client-side, no server involvement |
 
 ### For zstd:chunked partial pulls (if enable_partial_images is used)
 
@@ -175,12 +175,12 @@ HTTP Range requests work through the full chain:
 
 | Component | Handles Range? | How |
 |-----------|---------------|-----|
-| Katello registry proxy | N/A — redirects only | `pull_blob` sends 302, never touches blob data |
+| Katello registry proxy | N/A -- redirects only | `pull_blob` sends 302, never touches blob data |
 | Apache mod_proxy | Passes through | No `RequestHeader unset Range` in config |
-| Pulp content app | Yes — native 206 | `aiohttp.web.FileResponse` handles Range natively |
-| pulpcore handler.py | Yes — explicit support | Parses `request.http_range`, returns 206 with Content-Range |
+| Pulp content app | Yes -- native 206 | `aiohttp.web.FileResponse` handles Range natively |
+| pulpcore handler.py | Yes -- explicit support | Parses `request.http_range`, returns 206 with Content-Range |
 
-Katello does NOT forward the Range header to Pulp — it drops it in `pull_blob`
+Katello does NOT forward the Range header to Pulp -- it drops it in `pull_blob`
 (only Accept is forwarded). This doesn't matter because Pulp's registry API
 just returns a 302 redirect regardless. The client sends Range on the **follow-up
 request directly to Pulp's content app**, bypassing Katello entirely.
@@ -201,7 +201,7 @@ curl -sk -D- -o /dev/null -L \
   "https://localhost/v2/REPO/blobs/sha256:DIGEST"
 ```
 
-Results: `HTTP/2 302` (Katello redirect) → `HTTP/2 206` (Pulp content app)
+Results: `HTTP/2 302` (Katello redirect) -> `HTTP/2 206` (Pulp content app)
 with `Content-Range: bytes 0-99/{total}` and `Accept-Ranges: bytes`.
 
 All three range patterns work: absolute (bytes=0-99), middle (bytes=500000-500999),
@@ -209,7 +209,7 @@ and suffix (bytes=-50).
 
 Test script: `katello/test-registry-range.sh`
 
-### Sync — no configuration needed
+### Sync -- no configuration needed
 
 Pulp syncs zstd content out of the box:
 - `_include_layer()` only excludes FOREIGN layers; `REGULAR_BLOB_OCI_TAR_ZSTD`
@@ -228,12 +228,12 @@ Pulp syncs zstd content out of the box:
 - Layer decompression: `crates/ostree-ext/src/generic_decompress.rs`
 - Unencapsulation: `crates/ostree-ext/src/container/unencapsulate.rs`
 
-### containers/storage (Go) — partial pull
+### containers/storage (Go) -- partial pull
 - Partial pull entry point: `pkg/chunked/storage_linux.go` (`NewDiffer`)
 - TOC reading: `pkg/chunked/compression_linux.go`
 - Seekable interface: `pkg/chunked/storage.go` (`ImageSourceSeekable`)
 
-### containers/image (Go) — Range requests
+### containers/image (Go) -- Range requests
 - Registry Range impl: `docker/docker_image_src.go` (`GetBlobAt`)
 
 ### Katello/Pulp

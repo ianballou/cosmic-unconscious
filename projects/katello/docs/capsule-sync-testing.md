@@ -3,17 +3,16 @@
 How to test capsule syncs across different Pulpcore versions, inspect Dynflow task
 tracking, and verify Pulp API calls on smart proxy VMs.
 
-## Forklift Box Names
+## Proxy Version Skew (N-1 / N-2 testing)
 
-| Box | Pulpcore | Use |
-|---|---|---|
-| `centos9-stream-katello-nightly` | Current (e.g. 3.105) | Katello server |
-| `centos9-stream-foreman-proxy-nightly` | Current | Proxy — same version |
-| `centos9-stream-foreman-proxy-4.20-n1` | N-1 (e.g. 3.85) | Proxy — previous release |
-| `centos9-stream-foreman-proxy-4.20-n2` | N-2 (e.g. 3.73) | Proxy — two releases back |
+Forklift box names are gone; test version skew with forge VMs: a current-release
+server (e.g. the `quadlet` or `proxy` VM from boxes.yaml) plus proxies running
+the N-1 / N-2 releases for the capability under test. Ask the user how older
+proxy versions are provisioned when the need arises.
 
-These versions shift with each Katello release. Check `rpm -q pulpcore`
-on each proxy to confirm the actual version.
+These versions shift with each Katello release. Confirm actual versions:
+- RPM-installed proxy: `rpm -q pulpcore`
+- Containerized (quadlet) proxy: check the Pulp image inside the VM (`sudo podman images`)
 
 ## Quick Setup: Repos, CVs, and Capsule Sync
 
@@ -117,12 +116,12 @@ ssh proxy "sudo journalctl -u pulpcore-api --since '10 minutes ago' --no-pager |
 
 | Code | Meaning |
 |---|---|
-| **200** | No-op (no changes detected) — `AsyncOperationResponse.task` will be `nil` |
-| **202** | Task dispatched — response has `{"task": "/pulp/api/v3/tasks/..."}` |
-| **400** | Bad request — often means the Pulp version doesn't support a field (e.g. `repository_version` on old Python distributions) |
-| **404** | Resource not found — remote/repo/distribution was deleted or never created |
+| **200** | No-op (no changes detected) -- `AsyncOperationResponse.task` will be `nil` |
+| **202** | Task dispatched -- response has `{"task": "/pulp/api/v3/tasks/..."}` |
+| **400** | Bad request -- often means the Pulp version doesn't support a field (e.g. `repository_version` on old Python distributions) |
+| **404** | Resource not found -- remote/repo/distribution was deleted or never created |
 
-### The Python distribution 400 → retry pattern
+### The Python distribution 400 -> retry pattern
 
 On N-1 and N-2 capsules, Python distributions don't support `repository_version`.
 The code sends a PATCH with `repository_version`, gets a 400, then retries with
@@ -161,7 +160,7 @@ hammer capsule content info --id <proxy_id>
 
 ## Forcing Real Updates (Not No-ops)
 
-If content is already synced, capsule syncs become no-ops — no PATCH calls, no
+If content is already synced, capsule syncs become no-ops -- no PATCH calls, no
 task tracking to verify. To force actual changes:
 
 ### Option 1: Delete mirror repos on the proxy
@@ -203,7 +202,7 @@ hammer capsule content synchronize --id <proxy_id>
 | 3.73 (N-2) | Always returns 202 with task href (no `AsyncUpdateMixin`, old behavior) |
 | 3.85 (N-1) | Always returns 202 with task href (same old behavior) |
 | 3.90+ | Returns 202 when changes detected, 200 when no-op (`AsyncUpdateMixin`) |
-| 3.105+ | Same as 3.90+ but OpenAPI schema regression — bindings declare wrong return type |
+| 3.105+ | Same as 3.90+ but OpenAPI schema regression -- bindings declare wrong return type |
 
 The monkey patch in `lib/monkeys/pulp_polymorphic_remote_response.rb` fixes the
 3.105+ schema regression. It's **backward compatible** with 3.73 and 3.85 because:
@@ -227,6 +226,6 @@ ssh katello "sudo tail -n +N /var/log/foreman/production.log | grep -i 'error\|e
 |---|---|---|
 | Capsule sync succeeds but Pulp tasks show 0 | Response deserialization drops task href | Check monkey patch covers the API class |
 | `NoMethodError: undefined method 'task' for #<FileFileRemoteResponse>` | API class not in monkey patch list | Add to `pulp_polymorphic_remote_response.rb` |
-| Python distribution PATCH → 400 → no retry | `pulp3_transitioning_from_publication` not set | Check `lib/katello/repository_types/python.rb` |
+| Python distribution PATCH -> 400 -> no retry | `pulp3_transitioning_from_publication` not set | Check `lib/katello/repository_types/python.rb` |
 | Duplicate name constraint on proxy | Orphaned repos from prior failed syncs | Delete orphaned repos via Pulp API on proxy |
 | Capsule sync "warning" result | One sub-task failed but others succeeded | Check sub-task details in Dynflow |

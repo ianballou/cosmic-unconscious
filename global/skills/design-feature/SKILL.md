@@ -1,6 +1,6 @@
 ---
 name: design-feature
-description: Feature design methodology — requirements gathering, design, story breakdown
+description: Feature design methodology -- requirements gathering, design, story breakdown
 ---
 
 # Feature Design Methodology

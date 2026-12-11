@@ -27,17 +27,17 @@ Code that accesses the result with symbol keys silently gets `nil`:
 
 ```ruby
 h = { "created_resources" => ["/pulp/api/v3/publications/..."] }.with_indifferent_access
-h[:created_resources]           # => ["/pulp/api/v3/publications/..."]  ✅
-h.to_hash[:created_resources]   # => nil  ❌
-h.to_hash["created_resources"]  # => ["/pulp/api/v3/publications/..."]  ✅
+h[:created_resources]           # => ["/pulp/api/v3/publications/..."]  yes
+h.to_hash[:created_resources]   # => nil  no
+h.to_hash["created_resources"]  # => ["/pulp/api/v3/publications/..."]  yes
 ```
 
-This bit `Katello::Pulp3::Task` — the `publication_href` class method uses symbol
+This bit `Katello::Pulp3::Task` -- the `publication_href` class method uses symbol
 keys (`task[:created_resources]`), which works when callers pass
 `HashWithIndifferentAccess` data directly. But `publication_href_or_create` in
 `repository_mirror.rb` called `task.to_hash`, stripping indifferent access, causing
 `created_resources` to silently return `nil`. The `nil` then crashed at
-`href.include?('/publications/')` → `NoMethodError: undefined method 'include?' for nil`.
+`href.include?('/publications/')` -> `NoMethodError: undefined method 'include?' for nil`.
 
 **Rule:** Never use `to_hash` when the consumer expects symbol-key access. Use
 `task_data` (which preserves HWIA) or explicitly call `.with_indifferent_access`
@@ -72,8 +72,8 @@ root.deb_architectures = repo_params[:deb_architectures] if repo_params[:deb_arc
 
 Passing these fields to a yum or file repository via the API produces a 201 with
 no error. The model's only protection (`ensure_valid_deb_constraints`) is gated
-with `if: :deb?` and only checks internal consistency (releases ↔ url), not that
-the fields are absent on non-deb types. Pre-existing pattern — not specific to any
+with `if: :deb?` and only checks internal consistency (releases <-> url), not that
+the fields are absent on non-deb types. Pre-existing pattern -- not specific to any
 one PR.
 
 ## deb_* fields on non-deb records are silently ignored (pre-existing pattern)
@@ -81,10 +81,10 @@ one PR.
 Passing `deb_releases`, `deb_components`, or `deb_architectures` to a yum or
 file repository or ACS does not raise a validation error. The values are either
 stored but never returned (ACS) or simply discarded. This is a known pre-existing
-pattern — `ensure_valid_deb_constraints` on `RootRepository` and
+pattern -- `ensure_valid_deb_constraints` on `RootRepository` and
 `deb_fields_xor_subpaths` on `AlternateContentSource` are both gated with
 `if: :deb?` or `return if simplified?`, so they never fire for other types.
-Not a concern for individual PRs that follow this pattern — it predates them.
+Not a concern for individual PRs that follow this pattern -- it predates them.
 
 ## Pulp polymorphic response monkey patch (pulpcore schema bug)
 
@@ -94,24 +94,24 @@ when nothing changed. The pulpcore OpenAPI schema generator incorrectly declares
 the resource type (e.g. `RpmRpmRemoteResponse`) as the return type instead of
 `AsyncOperationResponse`. The 3.85-era bindings had this right; the 3.105+ bindings
 regressed. Since `*Response` models have no `task` attribute, the task href from
-202 responses is silently dropped during deserialization — Dynflow never tracks it.
+202 responses is silently dropped during deserialization -- Dynflow never tracks it.
 
 **The fix:** `lib/monkeys/pulp_polymorphic_remote_response.rb` forces
 `debug_return_type: 'AsyncOperationResponse'` on all update methods. On 202 the
 task href deserializes correctly; on 200 (no-op) `task=nil`, which callers handle.
 
 **Upstream bug:** https://github.com/pulp/pulpcore/issues/7705
-Remove the monkey patch when pulpcore fixes the schema. No N-1 concerns — the
+Remove the monkey patch when pulpcore fixes the schema. No N-1 concerns -- the
 bindings live on the Katello server, not the capsule, so fixed bindings work
 against both 3.85 (always 202) and 3.105 (202 or 200) capsules.
 
 **When bumping Pulp gems:** Every API class whose ViewSet inherits
 `AsyncUpdateMixin` must be in the patch list. Don't assume any gem already
-returns `AsyncOperationResponse` — verify with:
+returns `AsyncOperationResponse` -- verify with:
 ```ruby
 # In .vendor/ruby/3.0.0/gems/pulp_*_client-*/lib/pulp_*_client/api/*.rb
-return_type = opts[:debug_return_type] || 'FileFileRemoteResponse'  # ❌ needs patch
-return_type = opts[:debug_return_type] || 'AsyncOperationResponse'  # ✅ correct
+return_type = opts[:debug_return_type] || 'FileFileRemoteResponse'  # no needs patch
+return_type = opts[:debug_return_type] || 'AsyncOperationResponse'  # yes correct
 ```
 
 See https://projects.theforeman.org/issues/39305 for the original discovery.
@@ -139,11 +139,11 @@ end loop;
 
 `isalphanum()` only recognizes `[a-zA-Z0-9]`. Tilde and caret are stripped, so
 `8.0.100~rc.2` is parsed identically to `8.0.100.rc.2`. Since the parsed array
-is longer, it sorts AFTER `8.0.100` — the exact opposite of correct RPM behavior.
+is longer, it sorts AFTER `8.0.100` -- the exact opposite of correct RPM behavior.
 
 Per the RPM spec:
-- `~` means **pre-release** — `8.0.100~rc.2` sorts BEFORE `8.0.100`
-- `^` means **post-release snapshot** — `8.0.100^git1` sorts AFTER `8.0.100` but BEFORE `8.0.101`
+- `~` means **pre-release** -- `8.0.100~rc.2` sorts BEFORE `8.0.100`
+- `^` means **post-release snapshot** -- `8.0.100^git1` sorts AFTER `8.0.100` but BEFORE `8.0.101`
 
 This affects **all three EVR comparison paths** in Katello:
 1. `evr_t` column (applicability calculation, upgrade dropdown)

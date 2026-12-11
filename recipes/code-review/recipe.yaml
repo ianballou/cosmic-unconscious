@@ -81,14 +81,14 @@ instructions: |
     (e.g., sending deb fields to a yum ACS).
   - Before calling a finding a bug, check whether the same behaviour exists
     on analogous entities (e.g., repositories). If it does, it's a pre-existing
-    pattern, not a regression from this PR — adjust severity accordingly.
+    pattern, not a regression from this PR -- adjust severity accordingly.
   - When a validation appears missing, confirm it is actually missing by testing
     directly against the API, not just by reading the code.
 
   When testing upgrade/migration tasks:
   - Simulate the pre-upgrade state first (create the old data pattern).
   - Run the task and verify each step.
-  - Verify idempotency — run the task again and confirm no errors.
+  - Verify idempotency -- run the task again and confirm no errors.
   - Verify the end-to-end user workflow works after migration (e.g., pip install).
 
   When testing N-1 proxy compatibility:
@@ -100,7 +100,7 @@ instructions: |
   - When a test fails, trace the full call chain through the code before guessing.
   - Check the production.log on the server for stack traces.
   - When you find a bug, determine if it's pre-existing or introduced by the PR.
-  - Isolate the root cause completely — don't just describe the symptom.
+  - Isolate the root cause completely -- don't just describe the symptom.
   - Test your proposed fix on the VM before reporting.
 
   If testing is skipped, acknowledge it and move on.
@@ -145,7 +145,7 @@ instructions: |
   - Do the math. Estimate row counts at scale (e.g., 50k hosts), multiply
     by per-record cost, and present wall-clock time estimates.
   - Are queries evaluated multiple times? AR relations are lazy and
-    stateless — pluck() then find_each() runs the query twice. Look for
+    stateless -- pluck() then find_each() runs the query twice. Look for
     opportunities to combine or reuse results.
   - Is data being computed that nobody consumes? Trace the output through
     to the actual consumer (e.g., a report template) and verify every

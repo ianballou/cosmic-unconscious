@@ -23,15 +23,17 @@ This is Katello -- a content and subscription management plugin for Foreman.
 - Tests: test/ (minitest with factories)
 
 ## Running Things
-All rake/rails commands run from the foreman directory (sibling to this repo).
-- Rails console: cd ../foreman && bundle exec rails console
-- All tests: cd ../foreman && bundle exec rake test:katello:test TESTOPTS="-v"
-- Single test: cd ../foreman && bundle exec ruby -Itest ../katello/test/path/to/test.rb
+Foreman does not run on this host. Rake/rails commands run from the foreman
+directory inside the target VM (commonly the quadlet dev VM; the user will say
+which). Connect per the live-vm-testing skill, then from the VM's foreman
+directory:
+- Rails console: bundle exec rails console
+- All katello tests: bundle exec rake test:katello:test TESTOPTS="-v"
+- Single test: bundle exec ruby -Itest <katello-test-path> (-n test_method_name)
 - React tests: npx jest webpack/path/to/test
 - RuboCop: bundle exec rubocop --parallel
 
-## Services on This VM
-- Foreman: https://localhost (Rails app)
-- Pulp 3: https://localhost:24816
-- PostgreSQL: foreman database
-- Redis: background job backend
+## Services
+- None on this host. Foreman, Pulp 3 (https://localhost:24816 inside the VM),
+  PostgreSQL, and Redis run in forge VMs. Load the live-vm-testing skill to
+  connect and inspect.

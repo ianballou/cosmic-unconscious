@@ -7,7 +7,7 @@ description: How to navigate and explain unfamiliar codebases effectively
 
 ## Approach
 1. Start broad (directory structure, module map) then narrow (specific files, symbols)
-2. Use `analyze` for AST-aware structure — function/class counts, call graphs
+2. Use `analyze` for AST-aware structure -- function/class counts, call graphs
 3. Use `rg` for text search across the codebase
 4. Trace call chains using analyze with the focus parameter
 

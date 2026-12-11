@@ -19,7 +19,9 @@ This is Foreman -- a lifecycle management tool for physical and virtual servers.
 - GraphQL: app/graphql/
 
 ## Running Things
-All commands run from this directory.
+This checkout is the code navigation target; Foreman does not run on this host.
+Rake/rails commands run from a foreman directory inside the target VM the user
+specifies (connect per the live-vm-testing skill):
 - Rails console: bundle exec rails console
 - Tests: bundle exec rake test
 - Single test: bundle exec ruby -Itest test/path/to/test.rb

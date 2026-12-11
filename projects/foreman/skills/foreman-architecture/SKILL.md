@@ -9,12 +9,12 @@ description: Foreman codebase architecture and plugin system
 - Plugins are Rails Engines registered in bundler.d/
 - Katello: bundler.d/katello.local.rb
 - Plugins extend models via concerns and facets
-- Host facets: app/models/host/ — plugins add facets for their domain
+- Host facets: app/models/host/ -- plugins add facets for their domain
 
 ## Core Domains
-- Hosts: Host::Managed, Host::Base — central model
-- Smart Proxies: SmartProxy — remote execution, content, DHCP, DNS, etc.
-- RBAC: Permission, Role, Filter — used by all plugins including Katello
+- Hosts: Host::Managed, Host::Base -- central model
+- Smart Proxies: SmartProxy -- remote execution, content, DHCP, DNS, etc.
+- RBAC: Permission, Role, Filter -- used by all plugins including Katello
 - Compute Resources: VM provisioning integrations
 - Config Management: Puppet, Ansible (via plugins)
 

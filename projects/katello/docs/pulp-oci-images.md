@@ -75,15 +75,15 @@ version beyond that bound, use the escape hatch:
 
 ## Gotchas
 
-- **Silent `:latest` tag** — if `pulpcore` is unpinned in whichever requirements file
+- **Silent `:latest` tag** -- if `pulpcore` is unpinned in whichever requirements file
   is active (requirements.txt for normal builds,
   requirements-custom-pulp-smart-proxy.txt for unsupported builds), the image tags as
   `:latest`. Always pin pulpcore when you want a meaningful tag.
 
-- **Two requirements files only matter for the unsupported case** — `requirements-custom-pulp-smart-proxy.txt`
+- **Two requirements files only matter for the unsupported case** -- `requirements-custom-pulp-smart-proxy.txt`
   only needs to be updated if you're using `PULP_SMART_PROXY_ALLOW_UNSUPPORTED_VERSIONS=true`.
   Normal builds only use `requirements.txt`.
 
-- **`VERSION` is not a user input for dev builds** — unlike the production image,
+- **`VERSION` is not a user input for dev builds** -- unlike the production image,
   the dev build derives everything from `requirements.txt`. Do not pass `VERSION=` for
   `PROJECT=pulp-development`.

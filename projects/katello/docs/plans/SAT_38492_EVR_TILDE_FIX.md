@@ -11,7 +11,7 @@ created: 2026-05-15
 
 Satellite incorrectly marks RC/pre-release RPM packages as upgradeable. For example, `dotnet-sdk-8.0-8.0.100~rc.2` is shown as an upgrade target even when `dotnet-sdk-8.0-8.0.100-2` is already installed.
 
-Per the RPM spec, the tilde (`~`) character denotes a **pre-release version** — `8.0.100~rc.2` should sort **before** (older than) `8.0.100`. The caret (`^`) character denotes a **post-release snapshot** — `8.0.100^git1` should sort **after** `8.0.100` but before `8.0.101`.
+Per the RPM spec, the tilde (`~`) character denotes a **pre-release version** -- `8.0.100~rc.2` should sort **before** (older than) `8.0.100`. The caret (`^`) character denotes a **post-release snapshot** -- `8.0.100^git1` should sort **after** `8.0.100` but before `8.0.101`.
 
 **References:**
 - Jira: [SAT-38492](https://redhat.atlassian.net/browse/SAT-38492)
@@ -43,29 +43,29 @@ The `isalphanum()` function only recognizes `[a-zA-Z0-9]`. Tilde (`~`) and caret
 - `8.0.100~rc.2` is parsed identically to `8.0.100.rc.2`
 - The pre-release semantics are completely lost
 - The parsed array becomes `[(8,NULL), (0,NULL), (100,NULL), (0,"rc"), (2,NULL)]`
-- Since this array is **longer** than `[(8,NULL), (0,NULL), (100,NULL)]` for `8.0.100`, it sorts **after** it — the exact opposite of correct behavior
+- Since this array is **longer** than `[(8,NULL), (0,NULL), (100,NULL)]` for `8.0.100`, it sorts **after** it -- the exact opposite of correct behavior
 
 ### Three Broken Comparison Paths in Katello
 
 | # | Path | Where Used | How It Compares | Broken? |
 |---|------|-----------|-----------------|---------|
-| 1 | **`evr_t` column + SQL operators** (`evr >`, `ORDER BY evr`) | Applicability calculation (`applicable_content_helper.rb:91`), upgrade dropdown (`host_package_presenter.rb:19`), host upgrade logic (`host_managed_extensions.rb:547`) | Postgres array comparison of `evr_array_item[]` | **Yes** — tilde stripped by `rpmver_array()` |
-| 2 | **`version_sortable` / `release_sortable` columns** | `Rpm.latest()` method (`rpm.rb:237`), `PackageFilter` (`package_filter.rb`), scoped search EVR compare, `default_sort` | String comparison with `COLLATE "C"` of encoded sortable strings | **Yes** — `sortable_version()` uses `scan(/([A-Za-z]+|\d+)/)` which drops tilde, then the remaining segments sort incorrectly |
-| 3 | **`Rpm.latest()` LEFT OUTER JOIN** | Content View publishing, package filtering | Raw SQL comparing `version_sortable`/`release_sortable` with COLLATE "C" | **Yes** — same underlying `version_sortable` problem |
+| 1 | **`evr_t` column + SQL operators** (`evr >`, `ORDER BY evr`) | Applicability calculation (`applicable_content_helper.rb:91`), upgrade dropdown (`host_package_presenter.rb:19`), host upgrade logic (`host_managed_extensions.rb:547`) | Postgres array comparison of `evr_array_item[]` | **Yes** -- tilde stripped by `rpmver_array()` |
+| 2 | **`version_sortable` / `release_sortable` columns** | `Rpm.latest()` method (`rpm.rb:237`), `PackageFilter` (`package_filter.rb`), scoped search EVR compare, `default_sort` | String comparison with `COLLATE "C"` of encoded sortable strings | **Yes** -- `sortable_version()` uses `scan(/([A-Za-z]+|\d+)/)` which drops tilde, then the remaining segments sort incorrectly |
+| 3 | **`Rpm.latest()` LEFT OUTER JOIN** | Content View publishing, package filtering | Raw SQL comparing `version_sortable`/`release_sortable` with COLLATE "C" | **Yes** -- same underlying `version_sortable` problem |
 
-**All three paths fail for tilde (and caret).** The `evr_t` path is the most impactful because it drives applicability calculations — the core "what packages need updating" logic.
+**All three paths fail for tilde (and caret).** The `evr_t` path is the most impactful because it drives applicability calculations -- the core "what packages need updating" logic.
 
 ## How Pulp Fixed This (Python Side)
 
 Pulp fixed the issue in two commits by Daniel Alley (October 2025):
 
-### Commit 1: `e974e04e` — "Change implementation of Python version sort"
+### Commit 1: `e974e04e` -- "Change implementation of Python version sort"
 Rewrote `pulp_rpm/app/rpm_version.py` with a correct `_compare_version_strings()` function that:
 - Preserves tilde and caret during parsing (they are not stripped as non-alphanumeric)
-- Handles tilde as "sorts before everything" — if one string has `~` and the other doesn't, the tilde string loses
+- Handles tilde as "sorts before everything" -- if one string has `~` and the other doesn't, the tilde string loses
 - Handles caret as "sorts after end-of-string but before continuation"
 
-### Commit 2: `c7bbe48b` — "Use a correct package EVR sort"
+### Commit 2: `c7bbe48b` -- "Use a correct package EVR sort"
 **Stopped using `ORDER BY evr` (the SQL extension) for the `retain_package_versions` feature.** Instead:
 - Moved `annotate_with_age()` from a Postgres window function (`ROW_NUMBER() ... ORDER BY evr DESC`) to a Python-side sort using `RpmVersion` objects
 - Loads packages into memory, groups by `(name, arch)`, sorts each group with `RpmVersion`, assigns age ranks in Python
@@ -87,7 +87,7 @@ The PR was generated by Claude, received no review engagement, and was closed by
 **File:** `app/services/katello/applicability/applicable_content_helper.rb`
 
 ```ruby
-# Line 91 — THE core comparison that determines if a package is "upgradeable"
+# Line 91 -- THE core comparison that determines if a package is "upgradeable"
 katello_rpms.evr > katello_installed_packages.evr
 ```
 
@@ -97,7 +97,7 @@ This SQL comparison uses the `evr_t` type's native array ordering, which is brok
 **File:** `app/presenters/katello/host_package_presenter.rb`
 
 ```ruby
-# Lines 19-20 — Determines what versions show in the upgrade selector
+# Lines 19-20 -- Determines what versions show in the upgrade selector
 upgradable_packages_map = ::Katello::Rpm.installable_for_hosts([host])
   .select(:id, :name, :arch, :nvra, :evr)
   .order(evr: :desc)
@@ -110,7 +110,7 @@ This `ORDER BY evr DESC` also uses the broken `evr_t` comparison.
 **File:** `app/models/katello/concerns/host_managed_extensions.rb`
 
 ```ruby
-# Line 547 — Determines latest available version for upgrade jobs
+# Line 547 -- Determines latest available version for upgrade jobs
 versionless_upgrades = ::Katello::Rpm.where(name: pkg_name_archs.map(&:first))
   .select(:id, :name, :arch, :evr)
   .order(evr: :desc)
@@ -121,7 +121,7 @@ versionless_upgrades = ::Katello::Rpm.where(name: pkg_name_archs.map(&:first))
 **File:** `app/models/katello/rpm.rb`
 
 ```ruby
-# Lines 237-243 — Uses version_sortable, not evr_t, but still broken
+# Lines 237-243 -- Uses version_sortable, not evr_t, but still broken
 'katello_rpms.version_sortable COLLATE "C" < katello_rpms2.version_sortable COLLATE "C"'
 ```
 
@@ -147,7 +147,7 @@ Challenges:
 
 Store raw version/release text in `evr_t` and use an explicit `rpmvercmp()` PL/pgSQL function for comparison. Define custom operators (`<`, `>`, `=`, etc.) and a btree operator class so `ORDER BY evr` and `evr > evr` work correctly.
 
-This is what PR #4171 attempted. The approach is architecturally the cleanest — it directly implements the RPM comparison algorithm rather than trying to encode it into array sort order. However:
+This is what PR #4171 attempted. The approach is architecturally the cleanest -- it directly implements the RPM comparison algorithm rather than trying to encode it into array sort order. However:
 - It requires defining a full operator class (which PR #4171 did)
 - It changes the `evr_t` type definition (version/release from `evr_array_item[]` to `TEXT`)
 - It requires a data migration to recompute all `evr` columns
@@ -155,7 +155,7 @@ This is what PR #4171 attempted. The approach is architecturally the cleanest �
 
 ### Option B: Work Around the SQL Extension (Pulp's Approach)
 
-Do the version comparison in Ruby instead of SQL. This is what Pulp did — they stopped relying on `ORDER BY evr` and instead sort in application code using a correct `RpmVersion` comparator.
+Do the version comparison in Ruby instead of SQL. This is what Pulp did -- they stopped relying on `ORDER BY evr` and instead sort in application code using a correct `RpmVersion` comparator.
 
 **Pros:**
 - Proven approach (Pulp shipped this)
@@ -166,9 +166,9 @@ Do the version comparison in Ruby instead of SQL. This is what Pulp did — they
 **Cons:**
 - The critical applicability query (`evr > installed_evr`) is a SQL `WHERE` clause, not just an `ORDER BY`. Moving this to Ruby would mean loading all candidate packages into memory and filtering in Ruby, which could be a performance problem for hosts with many packages.
 - Multiple code paths would need individual fixes
-- The `evr_t` column and index would remain broken/misleading — future developers might use it expecting correct behavior
+- The `evr_t` column and index would remain broken/misleading -- future developers might use it expecting correct behavior
 
-### Option C: Hybrid — Fix SQL Extension + Fix sortable_version
+### Option C: Hybrid -- Fix SQL Extension + Fix sortable_version
 
 Fix the SQL `rpmver_array()` function (Option A) AND fix the `sortable_version()` Ruby method to handle tilde/caret. This covers all three comparison paths.
 
@@ -176,7 +176,7 @@ Fix the SQL `rpmver_array()` function (Option A) AND fix the `sortable_version()
 
 ### Rationale
 
-1. **The applicability query MUST stay in SQL.** The `evr > installed_evr` comparison in `applicable_content_helper.rb` is a SQL `WHERE` clause joining `katello_rpms` with `katello_installed_packages`. Moving this to Ruby would require loading all packages for all repos + all installed packages for a host, doing a cross-product comparison, and filtering — a massive performance regression. The SQL extension must be fixed.
+1. **The applicability query MUST stay in SQL.** The `evr > installed_evr` comparison in `applicable_content_helper.rb` is a SQL `WHERE` clause joining `katello_rpms` with `katello_installed_packages`. Moving this to Ruby would require loading all packages for all repos + all installed packages for a host, doing a cross-product comparison, and filtering -- a massive performance regression. The SQL extension must be fixed.
 
 2. **PR #4171's architecture was correct.** Storing raw text and using an explicit `rpmvercmp()` function is the right approach. The RPM comparison algorithm has too many special cases (tilde, caret, leading zeros, numeric-vs-alpha precedence) to encode into Postgres's native array sort order.
 
@@ -189,8 +189,8 @@ Fix the SQL `rpmver_array()` function (Option A) AND fix the `sortable_version()
 **Deliverable:** A new Katello migration that rewrites the EVR comparison infrastructure.
 
 1. **Write a `rpmvercmp(a TEXT, b TEXT) RETURNS INT` PL/pgSQL function** implementing the RPM version comparison algorithm. Use PR #4171's implementation as a starting point but validate against RPM's own `rpmvercmp` test cases. The function must handle:
-   - Tilde (`~`) — sorts before everything, including end-of-string
-   - Caret (`^`) — sorts after end-of-string but before any continuation
+   - Tilde (`~`) -- sorts before everything, including end-of-string
+   - Caret (`^`) -- sorts after end-of-string but before any continuation
    - Numeric segments sort as numbers (strip leading zeros, compare by length then value)
    - Alpha segments sort alphabetically
    - Non-alphanumeric characters (except `~` and `^`) are separators, ignored
@@ -218,7 +218,7 @@ Fix the SQL `rpmver_array()` function (Option A) AND fix the `sortable_version()
 
 6. **Migration data step:** Update all existing `evr` values in `katello_rpms` and `katello_installed_packages`.
 
-7. **Drop old functions:** `rpmver_array()`, `evr_array_item` type (after type change), `isalphanum()`, `isdigit()`, `isalpha()`, `empty()` — unless other code depends on them.
+7. **Drop old functions:** `rpmver_array()`, `evr_array_item` type (after type change), `isalphanum()`, `isdigit()`, `isalpha()`, `empty()` -- unless other code depends on them.
 
 ### Phase 2: Fix `sortable_version()` in Ruby
 
@@ -232,27 +232,27 @@ Fix the SQL `rpmver_array()` function (Option A) AND fix the `sortable_version()
 
 ### Phase 3: Audit and Update Comparison Call Sites
 
-1. **`Rpm.latest()`** — Currently uses `version_sortable COLLATE "C"` comparison. After Phase 1, rewrite to use `evr` comparison:
+1. **`Rpm.latest()`** -- Currently uses `version_sortable COLLATE "C"` comparison. After Phase 1, rewrite to use `evr` comparison:
    ```ruby
    # Replace version_sortable comparison with evr comparison
    'katello_rpms.evr < katello_rpms2.evr'
    ```
    This is simpler AND correct.
 
-2. **`Rpm.default_sort`** — Currently `order(:name).order(:epoch).order(:version_sortable).order(:release_sortable)`. Change to `order(:name).order(:evr)`.
+2. **`Rpm.default_sort`** -- Currently `order(:name).order(:epoch).order(:version_sortable).order(:release_sortable)`. Change to `order(:name).order(:evr)`.
 
-3. **Audit `PackageFilter`** — Determine if it can use `evr` comparison instead of `version_sortable`.
+3. **Audit `PackageFilter`** -- Determine if it can use `evr` comparison instead of `version_sortable`.
 
-4. **Audit scoped search EVR methods** — `scoped_search_evr_compare` uses `version_sortable`. Consider using `evr` type comparison.
+4. **Audit scoped search EVR methods** -- `scoped_search_evr_compare` uses `version_sortable`. Consider using `evr` type comparison.
 
 ### Phase 4: Testing
 
 1. **SQL-level unit tests:** Write PL/pgSQL tests or Ruby migration tests that verify `rpmvercmp()` returns correct results for:
-   - `8.0.100~rc.2` vs `8.0.100` → `8.0.100~rc.2` is OLDER (returns -1)
-   - `1.0~beta1` vs `1.0` → `~beta1` is OLDER
-   - `1.0^post1` vs `1.0` → `^post1` is NEWER
-   - `1.0^post1` vs `1.0.1` → `^post1` is OLDER
-   - `1.0~rc1~git1` vs `1.0~rc1` → `~git1` is OLDER
+   - `8.0.100~rc.2` vs `8.0.100` -> `8.0.100~rc.2` is OLDER (returns -1)
+   - `1.0~beta1` vs `1.0` -> `~beta1` is OLDER
+   - `1.0^post1` vs `1.0` -> `^post1` is NEWER
+   - `1.0^post1` vs `1.0.1` -> `^post1` is OLDER
+   - `1.0~rc1~git1` vs `1.0~rc1` -> `~git1` is OLDER
    - Standard version comparisons still work (numeric, alpha, mixed)
 
 2. **Ruby unit tests:** Test `sortable_version()` or whatever replaces it.

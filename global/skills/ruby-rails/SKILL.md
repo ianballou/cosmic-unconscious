@@ -6,11 +6,9 @@ description: Ruby on Rails conventions and patterns for Foreman ecosystem projec
 # Ruby / Rails Patterns
 
 ## Testing
-All rake/rails commands run from the foreman directory.
-- Katello tests: `bundle exec rake test:katello:test TESTOPTS="-v"`
-- Single test file: `bundle exec ruby -Itest /path/to/test.rb`
-- Single test method: `bundle exec ruby -Itest /path/to/test.rb -n test_method_name`
-- RuboCop (from katello dir): `bundle exec rubocop --parallel`
+- Ecosystem standard: Minitest (not RSpec) for most tests
+- Per-project command invocations live in each project's .goosehints
+  (foreman, katello) -- do not duplicate them here
 
 ## Rails Console
 - From the foreman directory: `bundle exec rails console`

@@ -1,6 +1,6 @@
 # Backup Design for foremanctl
 
-Design proposal for `foremanctl backup` — replacing foreman-maintain's backup functionality in the containerized world.
+Design proposal for `foremanctl backup` -- replacing foreman-maintain's backup functionality in the containerized world.
 
 ## How foreman-maintain backup works today
 
@@ -11,8 +11,8 @@ Design proposal for `foremanctl backup` — replacing foreman-maintain's backup 
 2. User confirmation that services will stop
 3. Prepare backup directory (handle incremental `.snar` files)
 4. Stop all services (dependency order)
-5. Collect config files → `config_files.tar.gz` (retry up to 3x if files change during tar)
-6. Backup Pulp content → `pulp_data.tar` (with incremental `.snar`)
+5. Collect config files -> `config_files.tar.gz` (retry up to 3x if files change during tar)
+6. Backup Pulp content -> `pulp_data.tar` (with incremental `.snar`)
 7. Start PostgreSQL only
 8. pg_dump for all databases (Foreman, Candlepin, Pulpcore, IoP x5)
 9. Compress DB tars
@@ -22,8 +22,8 @@ Design proposal for `foremanctl backup` — replacing foreman-maintain's backup 
 
 **Online backup** (services running):
 1. Same pre-checks
-2. Stop **only workers** (dynflow-sidekiq workers, pulpcore workers) — API/web stays up
-3. Collect config files → `config_files.tar.gz` with `--ignore-changed-files` + online exclusions
+2. Stop **only workers** (dynflow-sidekiq workers, pulpcore workers) -- API/web stays up
+3. Collect config files -> `config_files.tar.gz` with `--ignore-changed-files` + online exclusions
 4. Backup Pulp content with **consistency checking** (checksum dir before and after tar, retry if changed)
 5. pg_dump for all databases (pg_dump is safe for online use)
 6. Start workers
@@ -33,7 +33,7 @@ Design proposal for `foremanctl backup` — replacing foreman-maintain's backup 
 
 Uses GNU tar's `--listed-incremental` (`.snar` files):
 - First backup: full tar + creates `.snar` snapshot file
-- Subsequent backups: copy `.snar` from previous backup dir → tar only creates archive of changed files
+- Subsequent backups: copy `.snar` from previous backup dir -> tar only creates archive of changed files
 - Applies to both `config_files.tar.gz` and `pulp_data.tar`
 
 ### Pulp online consistency checking
@@ -42,7 +42,7 @@ During online backup, Pulp data might change while tar is running:
 1. Compute checksum of all file modification times: `find . -printf '%T@\n' | sha1sum`
 2. Run tar
 3. Recompute checksum
-4. If checksums don't match → data changed during backup → delete archive, retry
+4. If checksums don't match -> data changed during backup -> delete archive, retry
 5. Loop until checksums match (content didn't change during the tar window)
 
 ### DB index integrity (amcheck)
@@ -72,20 +72,20 @@ For offline backups, config file collection retries up to 3 times with 10-second
 
 ```
 src/playbooks/backup/
-├── backup.yaml           # main playbook
-└── metadata.obsah.yaml   # CLI params
+|-- backup.yaml           # main playbook
+`-- metadata.obsah.yaml   # CLI params
 
 src/playbooks/restore/
-├── restore.yaml          # main playbook
-└── metadata.obsah.yaml   # CLI params
+|-- restore.yaml          # main playbook
+`-- metadata.obsah.yaml   # CLI params
 
 src/roles/
-├── backup_preflight/     # pre-checks
-├── backup_config/        # config files + obsah state
-├── backup_databases/     # pg_dump via containers
-├── backup_pulp/          # /var/lib/pulp content
-├── backup_metadata/      # container images, hostname, etc.
-└── restore/              # restore + redeploy
+|-- backup_preflight/     # pre-checks
+|-- backup_config/        # config files + obsah state
+|-- backup_databases/     # pg_dump via containers
+|-- backup_pulp/          # /var/lib/pulp content
+|-- backup_metadata/      # container images, hostname, etc.
+`-- restore/              # restore + redeploy
 ```
 
 ### CLI
@@ -138,7 +138,7 @@ variables:
     persist: false
 ```
 
-Note: all params have `persist: false` — backup options shouldn't be saved.
+Note: all params have `persist: false` -- backup options shouldn't be saved.
 
 ### Playbook flow
 
@@ -219,7 +219,7 @@ This is **much simpler** than foreman-maintain because most config is in one pla
 
 ```yaml
 backup_config_paths:
-  # Master config — the "answer file" for foremanctl
+  # Master config -- the "answer file" for foremanctl
   - <state_dir>/
 
   # Certificates
@@ -234,15 +234,15 @@ backup_config_paths:
   - /root/foreman-proxy-ssh
   - /root/foreman-proxy-ssh.pub
 
-  # httpd (not containerized — still on host)
+  # httpd (not containerized -- still on host)
   - /etc/httpd/
   - /var/www/html/pub/
 
-  # Pulp generated keys (critical — can't be regenerated)
+  # Pulp generated keys (critical -- can't be regenerated)
   - /var/lib/pulp/database_fields.symmetric.key
   - /var/lib/pulp/django_secret_key
 
-# Conditional paths — read enabled features from parameters.yaml
+# Conditional paths -- read enabled features from parameters.yaml
 backup_config_conditional:
   tftp:
     - /var/lib/tftpboot/
@@ -258,9 +258,9 @@ backup_config_conditional:
     - /etc/ansible/
 ```
 
-Feature detection is trivial — read `enabled_features` from `parameters.yaml` instead of probing the system.
+Feature detection is trivial -- read `enabled_features` from `parameters.yaml` instead of probing the system.
 
-For offline backups, tar can retry on changed files (same logic). For online backups, use `--ignore-changed-files`. Support incremental via `--listed-incremental .snar` files — same as foreman-maintain.
+For offline backups, tar can retry on changed files (same logic). For online backups, use `--ignore-changed-files`. Support incremental via `--listed-incremental .snar` files -- same as foreman-maintain.
 
 #### Phase 4: Database dumps (`backup_databases` role)
 
@@ -288,7 +288,7 @@ For offline backups, tar can retry on changed files (same logic). For online bac
 # IoP databases if IoP feature enabled
 ```
 
-Using one-shot containers for pg_dump is cleaner than exec — no dependency on the running postgresql container, and the backup container can mount the backup directory directly.
+Using one-shot containers for pg_dump is cleaner than exec -- no dependency on the running postgresql container, and the backup container can mount the backup directory directly.
 
 For offline mode: `foreman.target` is already stopped, but PostgreSQL needs to be started briefly for the dump (same as foreman-maintain does today).
 
@@ -379,10 +379,10 @@ foremanctl restore /var/backup/satellite-2026-05-01
 ### Restore flow
 
 1. **Stop services**: `systemctl stop foreman.target`
-2. **Restore config**: extract `config_files.tar.gz` → `<state_dir>/`, certs, httpd, keys
+2. **Restore config**: extract `config_files.tar.gz` -> `<state_dir>/`, certs, httpd, keys
 3. **Restore databases**: drop + `pg_restore` for each database (start PostgreSQL container briefly)
-4. **Restore Pulp content**: extract `pulp_data.tar` → `/var/lib/pulp/`
-5. **Redeploy**: `foremanctl deploy` — reads restored `parameters.yaml`, regenerates all podman secrets, quadlet files, starts containers
+4. **Restore Pulp content**: extract `pulp_data.tar` -> `/var/lib/pulp/`
+5. **Redeploy**: `foremanctl deploy` -- reads restored `parameters.yaml`, regenerates all podman secrets, quadlet files, starts containers
 6. **Verify**: ping Foreman API, check services healthy
 
 The key insight: **step 5 replaces foreman-maintain's complex restore scenario.** Instead of replaying feature-by-feature config file restores, a single `foremanctl deploy` regenerates everything from the master config.
@@ -393,9 +393,9 @@ The key insight: **step 5 replaces foreman-maintain's complex restore scenario.*
 
 | Concern | foreman-maintain | foremanctl |
 |---------|-----------------|------------|
-| Feature detection for config paths | Probe 35+ features at runtime, each contributing paths | Read `parameters.yaml` — one file, one source of truth |
-| Service stop/start | ~20 individual systemd units in dependency order | `systemctl stop/start foreman.target` — one command |
-| Config file collection | Tar ~15 different host paths from scattered features | Tar `<state_dir>/` + certs + httpd — everything else is reproducible |
+| Feature detection for config paths | Probe 35+ features at runtime, each contributing paths | Read `parameters.yaml` -- one file, one source of truth |
+| Service stop/start | ~20 individual systemd units in dependency order | `systemctl stop/start foreman.target` -- one command |
+| Config file collection | Tar ~15 different host paths from scattered features | Tar `<state_dir>/` + certs + httpd -- everything else is reproducible |
 | DB connection info | Parse installer answers, find socket paths | Read from `parameters.yaml` / Ansible vars |
 | What to back up | Complex discovery of what's installed | Static list + conditional on `enabled_features` |
 | Restore | Complex feature-by-feature config replay | Restore source files + `foremanctl deploy` |
@@ -417,7 +417,7 @@ The key insight: **step 5 replaces foreman-maintain's complex restore scenario.*
 
 ## Open questions
 
-- **Candlepin data volume**: foremanctl#478 plans to bind-mount `/var/lib/candlepin/` — once implemented, add to backup paths. Same online exclusion for `activemq-artemis`.
+- **Candlepin data volume**: foremanctl#478 plans to bind-mount `/var/lib/candlepin/` -- once implemented, add to backup paths. Same online exclusion for `activemq-artemis`.
 - **IoP databases**: IoP carries forward. Need to determine exact database names and whether the existing container-based IoP has its own pg_dump approach.
 - **Disk space estimation**: foreman-maintain doesn't explicitly check disk space. Should foremanctl add a pre-flight check?
 - **Encryption**: Should backup archives be encrypted? foreman-maintain doesn't do this today.

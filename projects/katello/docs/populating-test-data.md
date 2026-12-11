@@ -5,7 +5,7 @@ How to create fake hosts with content facets for manual testing.
 ## Why This Is Tricky
 
 Foreman hosts require several associated objects to be valid. You can't just
-`Host::Managed.create(name: ...)` — you need organization, location, content
+`Host::Managed.create(name: ...)` -- you need organization, location, content
 facet with a content view environment, and the right smart proxy. The content
 facet itself requires a `content_view_environment_content_facet` join record
 linking it to a `ContentViewEnvironment`.
@@ -91,24 +91,24 @@ end
 
 All are nullable strings on `katello_content_facets`:
 
-- `bootc_booted_image` / `bootc_booted_digest` — currently running image
-- `bootc_staged_image` / `bootc_staged_digest` — staged for next boot
-- `bootc_rollback_image` / `bootc_rollback_digest` — previous image for rollback
-- `bootc_available_image` / `bootc_available_digest` — available update
+- `bootc_booted_image` / `bootc_booted_digest` -- currently running image
+- `bootc_staged_image` / `bootc_staged_digest` -- staged for next boot
+- `bootc_rollback_image` / `bootc_rollback_digest` -- previous image for rollback
+- `bootc_available_image` / `bootc_available_digest` -- available update
 
 Digests are validated as `sha256:` format with max 71 chars.
 
 ## Gotchas
 
-- **`save!(validate: false)`** — Host validations require OS, architecture, etc.
+- **`save!(validate: false)`** -- Host validations require OS, architecture, etc.
   For dummy data you don't need those, so bypass validation. The host record is
   still functional for API queries.
-- **`managed: false`** — Prevents Foreman from trying to orchestrate DHCP/DNS/TFTP.
-- **ContentViewEnvironmentContentFacet** — Without this join record, scoped_search
+- **`managed: false`** -- Prevents Foreman from trying to orchestrate DHCP/DNS/TFTP.
+- **ContentViewEnvironmentContentFacet** -- Without this join record, scoped_search
   queries that filter by content view or lifecycle environment will miss the host.
   The `bootc_host_image_map` method in the controller uses `search_for()` which
   goes through scoped_search, so this linkage matters.
-- **Cleanup** — To remove test data:
+- **Cleanup** -- To remove test data:
   ```ruby
   hosts = Host::Managed.where("name LIKE ?", "%-test-%")
   hosts.each { |h| h.content_facet&.destroy; h.destroy }

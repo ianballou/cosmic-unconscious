@@ -19,6 +19,9 @@ echo "=== Global ==="
 
 mkdir -p ~/.agents/skills ~/.config/goose ~/.local/share/goose/recipes
 
+if [ -f ~/.config/goose/config.yaml ]; then
+    cp ~/.config/goose/config.yaml ~/.config/goose/config.yaml.bak
+fi
 cp "$SCRIPT_DIR/global/config.yaml" ~/.config/goose/config.yaml
 echo "  - config.yaml"
 
@@ -66,7 +69,7 @@ for project in "${projects[@]}"; do
     echo ""
     echo "=== Project: $project ==="
 
-    # Project-specific recipes → global recipes dir
+    # Project-specific recipes -> global recipes dir
     if [ -d "$project_dir/recipes" ]; then
         for recipe in "$project_dir"/recipes/*/; do
             [ -d "$recipe" ] || continue
@@ -87,7 +90,7 @@ for project in "${projects[@]}"; do
         # Deploy .goosehints to project directory
         if [ -f "$project_dir/goosehints" ]; then
             cp "$project_dir/goosehints" "$PROJECT_PATH/.goosehints"
-            echo "  - .goosehints → $PROJECT_PATH/"
+            echo "  - .goosehints -> $PROJECT_PATH/"
         fi
 
         # Deploy project-level skills
@@ -141,53 +144,11 @@ SKILL_EOF
     fi
 done
 
-# --- GCP configuration ---
-echo ""
-echo "=== GCP Configuration ==="
-
-# Pull existing values from goose_env if present
-GOOSE_ENV_FILE=~/.goose_env
-if [ -f "$GOOSE_ENV_FILE" ]; then
-    _existing_project=$(grep '^export GCP_PROJECT_ID=' "$GOOSE_ENV_FILE" 2>/dev/null \
-        | sed 's/^export GCP_PROJECT_ID="//' | sed 's/"$//')
-    _existing_location=$(grep '^export GCP_LOCATION=' "$GOOSE_ENV_FILE" 2>/dev/null \
-        | sed 's/^export GCP_LOCATION="//' | sed 's/"$//')
-fi
-
-if [ -n "$_existing_project" ]; then
-    echo "  GCP Project ID: $_existing_project (from existing config)"
-    GCP_PROJECT_ID="$_existing_project"
-else
-    read -rp "  GCP Project ID: " GCP_PROJECT_ID
-fi
-
-if [ -n "$_existing_location" ]; then
-    echo "  GCP Location:   $_existing_location (from existing config)"
-    GCP_LOCATION="$_existing_location"
-else
-    read -rp "  GCP Location:   " GCP_LOCATION
-fi
-
-if [ -z "$GCP_PROJECT_ID" ] || [ -z "$GCP_LOCATION" ]; then
-    echo ""
-    echo "  WARNING: GCP Project ID and Location are required."
-    echo "           Re-run bootstrap.sh to set them."
-fi
-
-# Inject GCP values into config.yaml (replace commented placeholders)
-GOOSE_CONFIG=~/.config/goose/config.yaml
-if [ -n "$GCP_PROJECT_ID" ] && [ -n "$GCP_LOCATION" ]; then
-    sed -i "s/^#GCP_PROJECT_ID:.*/GCP_PROJECT_ID: \"$GCP_PROJECT_ID\"/" "$GOOSE_CONFIG"
-    sed -i "s/^#GCP_LOCATION:.*/GCP_LOCATION: \"$GCP_LOCATION\"/" "$GOOSE_CONFIG"
-    echo "  - GCP fields written to config.yaml"
-fi
-
 # --- Shell environment ---
+GOOSE_ENV_FILE=~/.goose_env
 cat > "$GOOSE_ENV_FILE" << EOF
 export GOOSE_MOIM_MESSAGE_FILE="\$HOME/.config/goose/guardrails.md"
 export GOOSE_RECIPE_PATH="\$HOME/.local/share/goose/recipes"
-export GCP_PROJECT_ID="$GCP_PROJECT_ID"
-export GCP_LOCATION="$GCP_LOCATION"
 EOF
 
 if ! grep -q "goose_env" ~/.bashrc 2>/dev/null; then

@@ -64,29 +64,29 @@ Example: `foreman-settings-yaml` secret = rendered `settings.yaml.j2` template, 
 
 **Key insight: podman secrets are derived outputs, not source data.** They are fully reproducible from `parameters.yaml` + generated credential files + a `foremanctl deploy`. They do NOT need independent backup.
 
-### Gone entirely — no longer exists on the host
+### Gone entirely -- no longer exists on the host
 
 | What | Why |
 |------|-----|
 | `/etc/foreman-installer/` (scenarios, answer files, custom-hiera.yaml) | **No installer.** Replaced by `<foremanctl_install_dir>/.var/lib/foremanctl/parameters.yaml`. |
-| `/opt/puppetlabs/puppet/cache/foreman_cache_data` | foreman-installer's Puppet agent cache — not related to BYOP. |
+| `/opt/puppetlabs/puppet/cache/foreman_cache_data` | foreman-installer's Puppet agent cache -- not related to BYOP. |
 | `/opt/puppetlabs/puppet/cache/pulpcore_cache_data` | Same. |
 | `/etc/sysconfig/foreman` | Foreman runs in a container; env vars set via quadlet. |
 | `/usr/share/ruby/vendor_ruby/puppet/reports/foreman.rb` | No Puppet on host. Report processor lives in the container image. |
 | `/var/lib/foreman/` | App lives in container image. Only `/var/run/foreman` is volume-mounted (`foreman-data-run`). |
-| `/etc/foreman/` (settings.yaml, plugins/, dynflow/, certs) | Rendered from templates → podman secrets → mounted into containers. Reproducible from `parameters.yaml`. |
-| `/etc/foreman-proxy/` | Same — rendered templates → podman secrets. |
+| `/etc/foreman/` (settings.yaml, plugins/, dynflow/, certs) | Rendered from templates -> podman secrets -> mounted into containers. Reproducible from `parameters.yaml`. |
+| `/etc/foreman-proxy/` | Same -- rendered templates -> podman secrets. |
 | `/usr/share/foreman-proxy/.ssh`, `/var/lib/foreman-proxy/ssh` | SSH keys stored as podman secrets. Source files at `/root/foreman-proxy-ssh*` (see "still on host"). |
 | `/etc/smart_proxy_dynflow_core/settings.yml` | Proxy containerized; no host config files. |
 | `/etc/sudoers.d/foreman-proxy` | Proxy runs in container, no sudo needed. |
-| `/etc/candlepin/` | Rendered templates → podman secrets. |
+| `/etc/candlepin/` | Rendered templates -> podman secrets. |
 | `/etc/sysconfig/tomcat*`, `/etc/tomcat*` | Tomcat runs inside candlepin container. Config via podman secrets. |
 | `/etc/pulp/settings.py` | Pulp config injected via env vars. No settings file on host. |
 | `/etc/foreman/dynflow/` | Dynflow runs in container; config via podman secrets. |
 | `/etc/redis`, `/etc/redis.conf` | Redis containerized. Config in image, data dir bind-mounted. |
 | `/etc/mosquitto` | Mosquitto not implemented in foremanctl yet. MQTT may be added later. |
-| Puppet server paths (`/etc/puppet`, `/etc/puppetlabs`, SSL dirs) | BYOP — Satellite stops shipping Puppet RPMs in 6.19+ (SAT-31846). Customer-managed. How integration works is not yet designed (SAT-40445). |
-| Salt paths (`/etc/salt`) | Salt plugin not yet compatible with foremanctl. Once supported, will likely follow the same template → secret pattern. |
+| Puppet server paths (`/etc/puppet`, `/etc/puppetlabs`, SSL dirs) | BYOP -- Satellite stops shipping Puppet RPMs in 6.19+ (SAT-31846). Customer-managed. How integration works is not yet designed (SAT-40445). |
+| Salt paths (`/etc/salt`) | Salt plugin not yet compatible with foremanctl. Once supported, will likely follow the same template -> secret pattern. |
 | `postgresql.conf` (direct file) | PostgreSQL containerized. Config via env vars and podman secrets. |
 | `/etc/selinux/targeted/contexts/files/file_contexts.subs` | Not managed by foremanctl. |
 
@@ -94,7 +94,7 @@ Example: `foreman-settings-yaml` secret = rendered `settings.yaml.j2` template, 
 
 | What | Status in foremanctl |
 |------|---------------------|
-| `/etc/httpd/` | **httpd is NOT containerized** — runs on the host as an RPM. Apache config, vhosts, SSL certs all still on host. |
+| `/etc/httpd/` | **httpd is NOT containerized** -- runs on the host as an RPM. Apache config, vhosts, SSL certs all still on host. |
 | `/var/www/html/pub/katello-*` | Still on host (httpd pub dir). |
 | `/etc/pki/httpd/, /root/certificates/` | Certs managed by foremanctl cert roles. Still on host. |
 | `/var/lib/pulp/` | **Bind-mounted** from host into pulp containers (`/var/lib/pulp:/var/lib/pulp`). Also contains generated keys (`database_fields.symmetric.key`, `django_secret_key`). |
@@ -105,14 +105,14 @@ Example: `foreman-settings-yaml` secret = rendered `settings.yaml.j2` template, 
 | `/root/candlepin.keystore`, `/root/candlepin.truststore` | Generated from certs during deploy. On host filesystem. |
 | `/root/foreman-proxy-ssh`, `/root/foreman-proxy-ssh.pub` | REX SSH keypair generated on first deploy. On host filesystem. |
 
-### New — did not exist in foreman-maintain
+### New -- did not exist in foreman-maintain
 
 | What | Path | Why |
 |------|------|-----|
 | **foremanctl persisted parameters** | `<foremanctl_install_dir>/.var/lib/foremanctl/parameters.yaml` | The master config file. Replaces foreman-installer answer files. Contains all deploy-time params. |
 | **Generated credential files** | `<state_dir>/foreman-admin-init-passwd (does not exist if password set in parameters.yaml)`, `foreman-oauth-consumer-key`, `foreman-oauth-consumer-secret` | Generated once by Ansible's `password` lookup. Cannot be regenerated. |
 | **obsah state flag** | `<state_dir>/.installed` | Tracks whether initial deploy completed. |
-| **Pulp generated keys** | `/var/lib/pulp/database_fields.symmetric.key`, `/var/lib/pulp/django_secret_key` | Generated once with `openssl rand`. The symmetric key encrypts Pulp DB fields — losing it = data loss. |
+| **Pulp generated keys** | `/var/lib/pulp/database_fields.symmetric.key`, `/var/lib/pulp/django_secret_key` | Generated once with `openssl rand`. The symmetric key encrypts Pulp DB fields -- losing it = data loss. |
 | **Container image inventory** | `podman images --format json` | Replaces RPM inventory (`rpm -qa`). Need image names, tags, digests. |
 
 ### What does NOT need backup (reproducible)
@@ -127,15 +127,15 @@ Example: `foreman-settings-yaml` secret = rendered `settings.yaml.j2` template, 
 
 ## Summary: foremanctl backup needs
 
-1. **`<foremanctl_install_dir>/.var/lib/foremanctl/`** — the master config + generated credentials. This is the new "answer file."
-2. **Certificate files** — `/etc/pki/httpd/ (was /etc/pki/katello/ in foreman-maintain)`, `/root/certificates/ (was /root/ssl-build/ in foreman-maintain)`, `/root/candlepin.keystore`, `/root/candlepin.truststore`, `/root/foreman-proxy-ssh*`
-3. **Host-level config** — `/etc/httpd/` (not containerized), `/var/www/html/pub/`
-4. **Database dumps** — Foreman, Candlepin, Pulpcore (same pg_dump approach, connection info from `parameters.yaml`)
-5. **Pulp content + keys** — `/var/lib/pulp/` (includes artifact storage and generated keys)
-6. **Conditional data** — TFTP, DNS, DHCP, OpenSCAP, Ansible (same as foreman-maintain)
-7. **Metadata** — container image inventory replaces RPM inventory
+1. **`<foremanctl_install_dir>/.var/lib/foremanctl/`** -- the master config + generated credentials. This is the new "answer file."
+2. **Certificate files** -- `/etc/pki/httpd/ (was /etc/pki/katello/ in foreman-maintain)`, `/root/certificates/ (was /root/ssl-build/ in foreman-maintain)`, `/root/candlepin.keystore`, `/root/candlepin.truststore`, `/root/foreman-proxy-ssh*`
+3. **Host-level config** -- `/etc/httpd/` (not containerized), `/var/www/html/pub/`
+4. **Database dumps** -- Foreman, Candlepin, Pulpcore (same pg_dump approach, connection info from `parameters.yaml`)
+5. **Pulp content + keys** -- `/var/lib/pulp/` (includes artifact storage and generated keys)
+6. **Conditional data** -- TFTP, DNS, DHCP, OpenSCAP, Ansible (same as foreman-maintain)
+7. **Metadata** -- container image inventory replaces RPM inventory
 
-**Restore approach**: restore source files → `foremanctl deploy` → all secrets/quadlets/containers are regenerated.
+**Restore approach**: restore source files -> `foremanctl deploy` -> all secrets/quadlets/containers are regenerated.
 
 ---
 

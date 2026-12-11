@@ -3,7 +3,7 @@ name: katello-pulp
 description: Pulp 3 integration patterns in Katello
 ---
 
-# Katello ↔ Pulp 3
+# Katello <-> Pulp 3
 
 ## Service
 - Pulp 3 API: https://localhost:24816

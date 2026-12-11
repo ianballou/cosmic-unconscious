@@ -47,16 +47,16 @@ partial/chunked pull optimizations (zstd:chunked, eStargz).
 
 ### Why it works: Katello gets out of the way
 
-Katello does NOT forward the Range header — `pull_blob` only copies `Accept`.
+Katello does NOT forward the Range header -- `pull_blob` only copies `Accept`.
 This doesn't matter because Pulp's registry API returns a 302 redirect
 regardless. The client sends Range on the **follow-up request directly to
 Pulp's content app**, bypassing Katello entirely.
 
 | Hop | Range present? | Why it's fine |
 |-----|---------------|---------------|
-| Client → Katello | Sent by client, dropped by pull_blob | Katello only does auth + 302, no data |
-| Katello → Pulp registry API | No | Registry API only returns redirects |
-| Client → Apache → Pulp content app | Yes (fresh request) | FileResponse handles Range natively (206) |
+| Client -> Katello | Sent by client, dropped by pull_blob | Katello only does auth + 302, no data |
+| Katello -> Pulp registry API | No | Registry API only returns redirects |
+| Client -> Apache -> Pulp content app | Yes (fresh request) | FileResponse handles Range natively (206) |
 
 ### Range support in the serving chain
 
@@ -117,7 +117,7 @@ Forward `Content-Type`, `Content-Length`, `Content-Range` as appropriate.
 
 Pulp syncs zstd content with no special configuration:
 - `_include_layer()` only excludes FOREIGN layers
-- `REGULAR_BLOB_OCI_TAR_ZSTD` is NOT foreign — always included
+- `REGULAR_BLOB_OCI_TAR_ZSTD` is NOT foreign -- always included
 - `create_blob()` fetches blobs as opaque binary, no recompression
 - Katello's `DockerBlob` has no media type awareness
 
@@ -149,12 +149,12 @@ ProxyPass /pulp/container/ unix:///run/pulpcore-content.sock|...
 
 Katello's registry fully supports cosign workflows (sign, verify, attest,
 verify-attestation, attach sbom) on container push repos. All cosign operations
-are standard OCI distribution spec calls — no special registry support needed.
+are standard OCI distribution spec calls -- no special registry support needed.
 
 Cosign artifacts are stored as ordinary OCI manifests under tag conventions:
-- `sha256-<digest>.sig` — signatures
-- `sha256-<digest>.att` — attestations (DSSE-wrapped SBOMs/provenance)
-- `sha256-<digest>.sbom` — raw SBOMs (deprecated)
+- `sha256-<digest>.sig` -- signatures
+- `sha256-<digest>.att` -- attestations (DSSE-wrapped SBOMs/provenance)
+- `sha256-<digest>.sbom` -- raw SBOMs (deprecated)
 
 ### Historical charset=utf-8 bug
 
@@ -191,7 +191,7 @@ See [container-gpg-signatures-sigstore.md](container-gpg-signatures-sigstore.md)
 
 ## Related docs
 
-- [bootc Container Updates](bootc-container-updates.md) — bootc pull architecture,
+- [bootc Container Updates](bootc-container-updates.md) -- bootc pull architecture,
   delta mechanisms, zstd:chunked/enable_partial_images details
-- [Container GPG Signatures & Sigstore](container-gpg-signatures-sigstore.md) — GPG sigstore
+- [Container GPG Signatures & Sigstore](container-gpg-signatures-sigstore.md) -- GPG sigstore
   mechanism, PQC support, extensions API, and Katello integration gaps

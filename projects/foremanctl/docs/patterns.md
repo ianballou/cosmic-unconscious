@@ -26,14 +26,14 @@
 - Parameters can be persisted across runs (foremanctl has OBSAH_PERSIST_PARAMS=true)
 - The `foremanctl` script sets env vars (OBSAH_NAME, OBSAH_DATA, etc.) then execs obsah
 
-## foreman-maintain: Definition structure (reference only — don't port blindly)
+## foreman-maintain: Definition structure (reference only -- don't port blindly)
 - Checks: Ruby classes inheriting `ForemanMaintain::Check`, implement `run` method, use `assert` for pass/fail
 - Procedures: Ruby classes inheriting `ForemanMaintain::Procedure`, implement `run` method for actions
 - Scenarios: Ruby classes inheriting `ForemanMaintain::Scenario`, implement `compose` to add steps in dependency order
 - Features: Ruby classes inheriting `ForemanMaintain::Feature`, detected at runtime, provide service lists and config file paths
 - Reports: Ruby classes for generating usage/inventory reports
 - All use metadata DSL: `metadata { label :foo; tags :bar; for_feature :baz; ... }`
-- Many of these abstractions exist because Ruby needed them — Ansible roles/playbooks/facts replace most of them naturally
+- Many of these abstractions exist because Ruby needed them -- Ansible roles/playbooks/facts replace most of them naturally
 
 ## Ansible variable layering: role defaults as public interface
 
@@ -83,9 +83,9 @@ and when passed directly.
 
 ## Design approach for porting
 - Start from "what does the user need to do?" not "what does foreman-maintain have?"
-- A foreman-maintain Scenario ≈ an Ansible playbook composing roles
-- A foreman-maintain Check ≈ an Ansible role that asserts something (fail on bad state)
-- A foreman-maintain Procedure ≈ an Ansible role that does something (change state)
-- A foreman-maintain Feature ≈ Ansible facts + vars + the features.yaml registry
-- Don't create Python classes to mimic the Ruby class hierarchy — use Ansible's natural structure
-- Do NOT port foreman-maintain checks by translating Ruby to Ansible. Understand the intent of the check, then write a fresh Ansible role following foremanctl's existing conventions. None of the existing foremanctl checks were ported from foreman-maintain — they were all written independently.
+- A foreman-maintain Scenario ~ an Ansible playbook composing roles
+- A foreman-maintain Check ~ an Ansible role that asserts something (fail on bad state)
+- A foreman-maintain Procedure ~ an Ansible role that does something (change state)
+- A foreman-maintain Feature ~ Ansible facts + vars + the features.yaml registry
+- Don't create Python classes to mimic the Ruby class hierarchy -- use Ansible's natural structure
+- Do NOT port foreman-maintain checks by translating Ruby to Ansible. Understand the intent of the check, then write a fresh Ansible role following foremanctl's existing conventions. None of the existing foremanctl checks were ported from foreman-maintain -- they were all written independently.

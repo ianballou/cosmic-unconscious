@@ -309,7 +309,7 @@ No tagging system. No check registry. Each playbook owns its check list.
 
 Wire the 2 existing unused checks (`check_subuid_subgid`, `certificate_checks`) into the checks playbook as part of this work.
 
-### Service Management — DROPPED
+### Service Management -- DROPPED
 
 **Status**: Dropped. With `foreman.target`, this becomes less necessary. Introduce only as necessary.
 
@@ -388,7 +388,7 @@ Key differences from foreman-maintain: no `foreman-installer --reset`; reconfigu
 
 The sync plan disable/enable roles are independently useful for upgrade workflows regardless.
 
-### Report Generation — MOVE TO SEPARATE TOOL
+### Report Generation -- MOVE TO SEPARATE TOOL
 
 **Status**: SatStats reporting should ideally move to another tool since it's unrelated to configuring Foreman. This way it could remain Ruby too.
 
